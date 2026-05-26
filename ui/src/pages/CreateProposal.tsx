@@ -41,7 +41,11 @@ import {
   renderGenericCall,
 } from "@/components/CallDisplays";
 import { useToast } from "@/hooks/use-toast";
-import { simulateProposal, type SimulationResult } from "@/lib/simulation";
+import {
+  isSimulationServiceError,
+  simulateProposal,
+  type SimulationResult,
+} from "@/lib/simulation";
 import { SimulationResults } from "@/components/SimulationResults";
 
 export function CreateProposal() {
@@ -63,11 +67,14 @@ export function CreateProposal() {
   // Simulation state
   const [simulationResult, setSimulationResult] =
     useState<SimulationResult | null>(null);
+  const [simulationServiceUnavailable, setSimulationServiceUnavailable] =
+    useState(false);
   const [isSimulating, setIsSimulating] = useState(false);
 
   // Reset simulation when calls change
   useEffect(() => {
     setSimulationResult(null);
+    setSimulationServiceUnavailable(false);
   }, [calls]);
 
   const { createProposal } = useGovernor();
@@ -184,6 +191,7 @@ export function CreateProposal() {
 
     setIsSimulating(true);
     setSimulationResult(null);
+    setSimulationServiceUnavailable(false);
 
     try {
       // Convert calls to simulation format
@@ -215,6 +223,16 @@ export function CreateProposal() {
       }
     } catch (error) {
       console.error("Simulation error:", error);
+      if (isSimulationServiceError(error)) {
+        setSimulationServiceUnavailable(true);
+        toast({
+          title: "Simulation service unavailable",
+          description:
+            "The simulator could not complete the request. You can still submit the proposal.",
+        });
+        return;
+      }
+
       toast({
         variant: "destructive",
         title: "Simulation error",
@@ -227,6 +245,9 @@ export function CreateProposal() {
       setIsSimulating(false);
     }
   };
+
+  const canSubmitProposal =
+    Boolean(simulationResult?.success) || simulationServiceUnavailable;
 
   return (
     <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6">
@@ -663,6 +684,12 @@ Brief overview of what this proposal aims to achieve.`}
               onClose={() => setSimulationResult(null)}
             />
           )}
+          {simulationServiceUnavailable && (
+            <div className="rounded-lg border border-[#FFE97F]/60 bg-[#FFE97F]/10 p-4 text-sm text-[#FFE97F]">
+              Simulation service is unavailable. Review the calls carefully
+              before submitting.
+            </div>
+          )}
 
           {/* Simulate Button */}
           <Button
@@ -690,14 +717,14 @@ Brief overview of what this proposal aims to achieve.`}
             disabled={
               !description ||
               !isConnected ||
-              !simulationResult?.success
+              !canSubmitProposal
             }
             onClick={handleSubmit}
             title={
               !isConnected
                 ? "Please connect your wallet to submit a proposal"
-                : !simulationResult?.success
-                  ? "A passing simulation is required before submitting"
+                : !canSubmitProposal
+                  ? "A passing simulation is required before submitting unless the simulation service is unavailable"
                   : undefined
             }
           >
@@ -709,7 +736,7 @@ Brief overview of what this proposal aims to achieve.`}
               Please connect your wallet to submit a proposal
             </p>
           )}
-          {isConnected && !simulationResult?.success && calls.length > 0 && (
+          {isConnected && !canSubmitProposal && calls.length > 0 && (
             <p className="text-sm text-[#FFE97F] text-center">
               A passing simulation is required before submitting a proposal
             </p>

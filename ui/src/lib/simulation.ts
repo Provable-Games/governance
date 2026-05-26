@@ -59,6 +59,22 @@ export interface SimulateResponse {
   error?: string;
 }
 
+export class SimulationServiceError extends Error {
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = "SimulationServiceError";
+    this.status = status;
+  }
+}
+
+export function isSimulationServiceError(
+  error: unknown,
+): error is SimulationServiceError {
+  return error instanceof SimulationServiceError;
+}
+
 // Default simulator API URL - can be overridden via environment variable
 const SIMULATOR_API_URL =
   import.meta.env.VITE_SIMULATOR_API_URL || "http://localhost:3001";
@@ -71,19 +87,36 @@ export async function simulateProposal(
   calls: SimulationCall[],
   additionalTokens?: string[],
 ): Promise<SimulationResult> {
-  const response = await fetch(`${SIMULATOR_API_URL}/simulate`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      timelockAddress,
-      calls,
-      additionalTokens,
-    } satisfies SimulateRequest),
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(`${SIMULATOR_API_URL}/simulate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        timelockAddress,
+        calls,
+        additionalTokens,
+      } satisfies SimulateRequest),
+    });
+  } catch (error) {
+    throw new SimulationServiceError(
+      error instanceof Error
+        ? error.message
+        : "Simulation service is unavailable",
+    );
+  }
 
   if (!response.ok) {
+    if (response.status >= 500) {
+      throw new SimulationServiceError(
+        `Simulation service error: ${response.statusText || response.status}`,
+        response.status,
+      );
+    }
+
     throw new Error(`Simulation request failed: ${response.statusText}`);
   }
 
