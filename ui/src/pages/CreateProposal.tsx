@@ -249,6 +249,16 @@ export function CreateProposal() {
   const canSubmitProposal =
     Boolean(simulationResult?.success) || simulationServiceUnavailable;
 
+  // The first markdown heading (#) is extracted and used as the proposal's
+  // title on the proposals list cards and the detail page header. Mirror that
+  // logic here so the author can see exactly what their title will be.
+  const titleLine = description
+    .split("\n")
+    .find((line) => line.trim().startsWith("#"));
+  const previewTitle = titleLine
+    ? titleLine.replace(/^#+\s*/, "").trim()
+    : "";
+
   return (
     <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6">
       {/* Header Section */}
@@ -290,23 +300,54 @@ export function CreateProposal() {
           </Button>
         </div>
         <p className="text-sm text-gray-400 mb-4">
-          Use markdown to provide a detailed description of your proposal
+          Use markdown to provide a detailed description of your proposal. The
+          first heading (a line starting with{" "}
+          <code className="text-[#FFE97F] bg-[rgba(0,0,0,0.5)] px-1 rounded">
+            #
+          </code>
+          ) becomes the proposal's title on cards and the detail page.
         </p>
         <div className="space-y-2">
           {isPreviewMode ? (
-            <div className="min-h-[200px] p-4 bg-[rgba(0,0,0,0.3)] border-2 border-[rgb(8,62,34)] rounded-lg">
-              {description ? (
-                <div className="prose prose-invert prose-sm max-w-none prose-headings:text-[#FFE97F] prose-headings:font-['Cinzel'] prose-p:text-gray-300 prose-p:my-3 prose-ul:text-gray-300 prose-ol:text-gray-300 prose-li:my-1 prose-strong:text-white prose-code:text-[#FFE97F] prose-code:bg-[rgba(0,0,0,0.5)] prose-code:px-1 prose-code:rounded">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {description}
-                  </ReactMarkdown>
-                </div>
-              ) : (
-                <p className="text-gray-500 italic">
-                  No description to preview. Write something in edit mode to see
-                  the preview.
-                </p>
-              )}
+            <div className="space-y-3">
+              {/* Card title preview — shows exactly what will be used as the title */}
+              {description &&
+                (previewTitle ? (
+                  <div className="rounded-lg border border-[#FFE97F]/50 bg-[rgba(255,233,127,0.05)] p-3">
+                    <p className="text-xs uppercase tracking-wider text-gray-400 mb-1">
+                      Card title (from first{" "}
+                      <code className="text-[#FFE97F]">#</code> heading)
+                    </p>
+                    <p className="font-['Cinzel'] font-bold text-lg text-[#FFE97F]">
+                      {previewTitle}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-amber-400 mt-0.5 flex-shrink-0" />
+                    <p className="text-xs text-amber-300">
+                      No <code className="text-amber-200">#</code> heading found.
+                      This proposal will fall back to a generic title like{" "}
+                      <span className="font-semibold">"Proposal 123"</span>. Add
+                      a line starting with{" "}
+                      <code className="text-amber-200">#</code> to set a title.
+                    </p>
+                  </div>
+                ))}
+              <div className="min-h-[200px] p-4 bg-[rgba(0,0,0,0.3)] border-2 border-[rgb(8,62,34)] rounded-lg">
+                {description ? (
+                  <div className="prose prose-invert prose-sm max-w-none prose-headings:text-[#FFE97F] prose-headings:font-['Cinzel'] prose-p:text-gray-300 prose-p:my-3 prose-ul:text-gray-300 prose-ol:text-gray-300 prose-li:my-1 prose-strong:text-white prose-code:text-[#FFE97F] prose-code:bg-[rgba(0,0,0,0.5)] prose-code:px-1 prose-code:rounded">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {description}
+                    </ReactMarkdown>
+                  </div>
+                ) : (
+                  <p className="text-gray-500 italic">
+                    No description to preview. Write something in edit mode to
+                    see the preview.
+                  </p>
+                )}
+              </div>
             </div>
           ) : (
             <Textarea
@@ -322,6 +363,8 @@ Brief overview of what this proposal aims to achieve.`}
           )}
           <p className="text-xs text-gray-500">
             Markdown formatting is supported. Use the template above as a guide.
+            The first <code className="text-[#FFE97F]">#</code> heading is used
+            as the title — switch to PREVIEW to see it.
           </p>
         </div>
       </div>
