@@ -41,7 +41,7 @@ export const CUSTOM_PROPOSAL_TITLES: Record<string, string> = {
   "1433524114456312042611743953357569740895908601465234800270746577866087880958":
     "SURVIVOR Liquidity Proposal",
   "3456536438631191015119676525924626082174950820016824948341039738789869108777":
-    "Retroactive Funding for spag",
+    "Retroactive Funding for Beast DEX & Marketplace",
 };
 
 // Proposal IDs with invalid calldata that cannot be queued/executed
