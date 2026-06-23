@@ -36,7 +36,8 @@ function App() {
       switch (chain) {
         case mainnet:
           return {
-            nodeUrl: "https://rpc.provable.games/rpc",
+            nodeUrl:
+              import.meta.env.VITE_RPC_URL || "https://rpc.provable.games/rpc",
           };
         default:
           throw new Error(`Unsupported chain: ${chain.network}`);
