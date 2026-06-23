@@ -36,7 +36,7 @@ function App() {
       switch (chain) {
         case mainnet:
           return {
-            nodeUrl: mainnet.rpcUrls.cartridge.http[0],
+            nodeUrl: "https://rpc.provable.games/rpc",
           };
         default:
           throw new Error(`Unsupported chain: ${chain.network}`);
