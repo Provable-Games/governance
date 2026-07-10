@@ -246,8 +246,10 @@ export function CreateProposal() {
     }
   };
 
-  const canSubmitProposal =
-    Boolean(simulationResult?.success) || simulationServiceUnavailable;
+  // Simulation is advisory only: a failed simulation surfaces a warning but
+  // never blocks submission, since some proposals require custom storage state
+  // the simulator can't reproduce.
+  const simulationFailed = simulationResult ? !simulationResult.success : false;
 
   // The first markdown heading (#) is extracted and used as the proposal's
   // title on the proposals list cards and the detail page header. Mirror that
@@ -757,17 +759,13 @@ Brief overview of what this proposal aims to achieve.`}
           {/* Submit Button */}
           <Button
             className="w-full btn-gold text-lg py-6"
-            disabled={
-              !description ||
-              !isConnected ||
-              !canSubmitProposal
-            }
+            disabled={!description || !isConnected}
             onClick={handleSubmit}
             title={
               !isConnected
                 ? "Please connect your wallet to submit a proposal"
-                : !canSubmitProposal
-                  ? "A passing simulation is required before submitting unless the simulation service is unavailable"
+                : simulationFailed
+                  ? "The simulation failed. You can still submit, but review the calls carefully first."
                   : undefined
             }
           >
@@ -779,9 +777,10 @@ Brief overview of what this proposal aims to achieve.`}
               Please connect your wallet to submit a proposal
             </p>
           )}
-          {isConnected && !canSubmitProposal && calls.length > 0 && (
+          {isConnected && simulationFailed && (
             <p className="text-sm text-[#FFE97F] text-center">
-              A passing simulation is required before submitting a proposal
+              The simulation failed. You can still submit this proposal, but
+              review the calls carefully before doing so.
             </p>
           )}
         </div>
