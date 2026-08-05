@@ -1,0 +1,258 @@
+name: Main CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      ui: ${{ steps.filter.outputs.ui }}
+      indexer: ${{ steps.filter.outputs.indexer }}
+      api: ${{ steps.filter.outputs.api }}
+      indexer_api: ${{ steps.filter.outputs.indexer_api }}
+      infra_ci: ${{ steps.filter.outputs.infra_ci }}
+    steps:
+      # fetch-depth: 0 is required here and intentionally absent in
+      # pr-ci.yml: on push events paths-filter walks local history to find
+      # the base, while on pull_request it resolves the base SHA via the API.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            ui:
+              - "ui/**"
+            indexer:
+              - "indexer/**"
+            api:
+              - "api/**"
+            indexer_api:
+              - "indexer/**"
+              - "api/**"
+            infra_ci:
+              - ".github/workflows/**"
+              # Forward-looking: no .github/actions exists yet, but composite
+              # actions added later must trigger validation without a CI edit.
+              - ".github/actions/**"
+              - ".github/prompts/**"
+              - ".github/review-agents.json"
+              - ".github/pull_request_template.md"
+              # Deployment surfaces: without these, a push touching only
+              # root config would match no filter and skip every job while
+              # the gate still reported success.
+              - "docker-compose.yml"
+              - "railway.json"
+              - "railway.toml"
+              - "**/Dockerfile"
+
+  # Keep this job identical to the one in pr-ci.yml.
+  infra-validate:
+    needs: changes
+    if: needs.changes.outputs.infra_ci == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate workflow and action YAML
+        run: |
+          YAML_CLI="yaml@2.8.1"
+
+          for file in .github/workflows/*.yml .github/workflows/*.yaml; do
+            [ -f "$file" ] || continue
+            npx -y "$YAML_CLI" valid < "$file"
+          done
+
+          while IFS= read -r file; do
+            npx -y "$YAML_CLI" valid < "$file"
+          done < <(find .github/actions -type f \( -name "action.yml" -o -name "action.yaml" \) 2>/dev/null)
+
+      - name: Validate review agent config
+        run: |
+          jq -e '.agents | length > 0' .github/review-agents.json > /dev/null
+
+          while IFS= read -r prompt; do
+            if [ ! -f "$prompt" ]; then
+              echo "::error::review-agents.json references missing prompt: $prompt"
+              exit 1
+            fi
+          done < <(jq -r '.agents[].prompt_file' .github/review-agents.json)
+
+      - name: Validate deployment config
+        run: |
+          # Resolves interpolation, service refs, and schema. Every variable
+          # in docker-compose.yml has a default, so no .env is required.
+          docker compose -f docker-compose.yml config -q
+
+          for file in railway.json; do
+            [ -f "$file" ] || continue
+            jq -e . "$file" > /dev/null
+          done
+
+  # Advisory only: `ui` currently has pre-existing eslint errors on main, so
+  # this job reports findings without blocking. Flip `continue-on-error` off
+  # and add it to the `main-ci` gate once the backlog is cleared.
+  ui-lint:
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Surface the failure as a visible annotation + job summary, since
+      # continue-on-error otherwise reports this job as a plain green check.
+      - name: Lint
+        run: |
+          set -o pipefail
+          LOG="$RUNNER_TEMP/ui-lint.log"
+
+          if bun run lint 2>&1 | tee "$LOG"; then
+            echo "UI lint passed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          echo "::warning title=UI lint failed (advisory)::eslint reported problems under ui/. This job does not block merges while the pre-existing backlog on main is being cleared."
+          {
+            echo "### UI lint failed (advisory)"
+            echo ""
+            echo '```'
+            tail -n 40 "$LOG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+  ui-build:
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # `build` is `tsc -b && vite build`, so this typechecks the UI too.
+      - name: Build
+        run: bun run build
+
+  indexer-api-lint:
+    needs: changes
+    if: needs.changes.outputs.indexer_api == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Lint indexer
+        if: needs.changes.outputs.indexer == 'true'
+        run: |
+          cd indexer
+          npm install
+          npx tsc --noEmit
+
+      - name: Lint api
+        if: needs.changes.outputs.api == 'true'
+        run: |
+          cd api
+          npm install
+          npx tsc --noEmit
+
+  indexer-build:
+    needs: [changes, indexer-api-lint]
+    if: needs.changes.outputs.indexer == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: indexer
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build
+        run: npm run build
+
+  api-build:
+    needs: [changes, indexer-api-lint]
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build
+        run: npm run build
+
+  main-ci:
+    needs:
+      - changes
+      - ui-build
+      - indexer-api-lint
+      - indexer-build
+      - api-build
+      - infra-validate
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate results
+        env:
+          NEEDS_JSON: ${{ toJson(needs) }}
+        run: |
+          FAILED=$(echo "$NEEDS_JSON" | jq -r '
+            to_entries[]
+            | select(.value.result == "failure" or .value.result == "cancelled")
+            | .key
+          ')
+
+          if [ -n "$FAILED" ]; then
+            echo "::error::Failing jobs:"
+            echo "$FAILED"
+            exit 1
+          fi
+
+          echo "All required jobs passed or were skipped"
