@@ -143,7 +143,9 @@ export function Proposals() {
               quorum: 0,
               endTime: new Date(voteEnd * 1000),
               proposer: bigintToHex(p.proposer),
-              executedTime: executedData ? new Date() : undefined,
+              executedTime: executedData?.block_time
+                ? new Date(executedData.block_time)
+                : undefined,
             };
           }),
         );
