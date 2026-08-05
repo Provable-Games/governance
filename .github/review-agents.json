@@ -1,0 +1,23 @@
+{
+  "agents": [
+    {
+      "agent_id": "ui",
+      "agent_name": "React/Frontend Reviewer",
+      "prompt_file": ".github/prompts/ui-review.md",
+      "diff_paths": ["ui/"]
+    },
+    {
+      "agent_id": "indexer-api",
+      "agent_name": "Indexer/API Reviewer",
+      "prompt_file": ".github/prompts/indexer-review.md",
+      "diff_paths": ["indexer/", "api/"]
+    },
+    {
+      "agent_id": "general",
+      "agent_name": "General Engineering Reviewer",
+      "prompt_file": ".github/prompts/general-purpose.md",
+      "diff_paths": ["."],
+      "exclude_paths": ["ui/", "indexer/", "api/"]
+    }
+  ]
+}
