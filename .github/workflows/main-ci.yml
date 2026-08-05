@@ -43,11 +43,14 @@ jobs:
               - "api/**"
             infra_ci:
               - ".github/workflows/**"
+              # Forward-looking: no .github/actions exists yet, but composite
+              # actions added later must trigger validation without a CI edit.
               - ".github/actions/**"
               - ".github/prompts/**"
               - ".github/review-agents.json"
               - ".github/pull_request_template.md"
 
+  # Keep this job identical to the one in pr-ci.yml.
   infra-validate:
     needs: changes
     if: needs.changes.outputs.infra_ci == 'true'
@@ -98,8 +101,27 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # Surface the failure as a visible annotation + job summary, since
+      # continue-on-error otherwise reports this job as a plain green check.
       - name: Lint
-        run: bun run lint
+        run: |
+          set -o pipefail
+          LOG="$RUNNER_TEMP/ui-lint.log"
+
+          if bun run lint 2>&1 | tee "$LOG"; then
+            echo "UI lint passed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          echo "::warning title=UI lint failed (advisory)::eslint reported problems under ui/. This job does not block merges while the pre-existing backlog on main is being cleared."
+          {
+            echo "### UI lint failed (advisory)"
+            echo ""
+            echo '```'
+            tail -n 40 "$LOG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
 
   ui-build:
     needs: changes

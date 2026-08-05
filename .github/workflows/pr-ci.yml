@@ -21,6 +21,7 @@ jobs:
       indexer: ${{ steps.filter.outputs.indexer }}
       api: ${{ steps.filter.outputs.api }}
       indexer_api: ${{ steps.filter.outputs.indexer_api }}
+      infra_ci: ${{ steps.filter.outputs.infra_ci }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,6 +38,46 @@ jobs:
             indexer_api:
               - "indexer/**"
               - "api/**"
+            infra_ci:
+              - ".github/workflows/**"
+              # Forward-looking: no .github/actions exists yet, but composite
+              # actions added later must trigger validation without a CI edit.
+              - ".github/actions/**"
+              - ".github/prompts/**"
+              - ".github/review-agents.json"
+              - ".github/pull_request_template.md"
+
+  # Keep this job identical to the one in main-ci.yml.
+  infra-validate:
+    needs: changes
+    if: needs.changes.outputs.infra_ci == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate workflow and action YAML
+        run: |
+          YAML_CLI="yaml@2.8.1"
+
+          for file in .github/workflows/*.yml .github/workflows/*.yaml; do
+            [ -f "$file" ] || continue
+            npx -y "$YAML_CLI" valid < "$file"
+          done
+
+          while IFS= read -r file; do
+            npx -y "$YAML_CLI" valid < "$file"
+          done < <(find .github/actions -type f \( -name "action.yml" -o -name "action.yaml" \) 2>/dev/null)
+
+      - name: Validate review agent config
+        run: |
+          jq -e '.agents | length > 0' .github/review-agents.json > /dev/null
+
+          while IFS= read -r prompt; do
+            if [ ! -f "$prompt" ]; then
+              echo "::error::review-agents.json references missing prompt: $prompt"
+              exit 1
+            fi
+          done < <(jq -r '.agents[].prompt_file' .github/review-agents.json)
 
   # Advisory only: `ui` currently has pre-existing eslint errors on main, so
   # this job reports findings without blocking. Flip `continue-on-error` off
@@ -57,8 +98,27 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # Surface the failure as a PR-visible annotation + job summary, since
+      # continue-on-error otherwise reports this job as a plain green check.
       - name: Lint
-        run: bun run lint
+        run: |
+          set -o pipefail
+          LOG="$RUNNER_TEMP/ui-lint.log"
+
+          if bun run lint 2>&1 | tee "$LOG"; then
+            echo "UI lint passed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          echo "::warning title=UI lint failed (advisory)::eslint reported problems under ui/. This job does not block merges while the pre-existing backlog on main is being cleared."
+          {
+            echo "### UI lint failed (advisory)"
+            echo ""
+            echo '```'
+            tail -n 40 "$LOG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
 
   ui-build:
     needs: changes
@@ -151,6 +211,7 @@ jobs:
       - indexer-api-lint
       - indexer-build
       - api-build
+      - infra-validate
     if: always()
     runs-on: ubuntu-latest
     steps:
