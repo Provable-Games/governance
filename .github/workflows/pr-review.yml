@@ -1,5 +1,9 @@
 name: PR Review
 
+# SECURITY: this must stay on `pull_request` and never become
+# `pull_request_target`. Combined with `secrets: inherit` and the write
+# scopes below, pull_request_target would hand repo secrets to code from
+# fork PRs. On `pull_request`, forks get a read-only token and no secrets.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]

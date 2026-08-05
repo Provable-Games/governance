@@ -46,6 +46,13 @@ jobs:
               - ".github/prompts/**"
               - ".github/review-agents.json"
               - ".github/pull_request_template.md"
+              # Deployment surfaces: without these, a PR touching only
+              # root config would match no filter and skip every job while
+              # the gate still reported success.
+              - "docker-compose.yml"
+              - "railway.json"
+              - "railway.toml"
+              - "**/Dockerfile"
 
   # Keep this job identical to the one in main-ci.yml.
   infra-validate:
@@ -78,6 +85,17 @@ jobs:
               exit 1
             fi
           done < <(jq -r '.agents[].prompt_file' .github/review-agents.json)
+
+      - name: Validate deployment config
+        run: |
+          # Resolves interpolation, service refs, and schema. Every variable
+          # in docker-compose.yml has a default, so no .env is required.
+          docker compose -f docker-compose.yml config -q
+
+          for file in railway.json; do
+            [ -f "$file" ] || continue
+            jq -e . "$file" > /dev/null
+          done
 
   # Advisory only: `ui` currently has pre-existing eslint errors on main, so
   # this job reports findings without blocking. Flip `continue-on-error` off
