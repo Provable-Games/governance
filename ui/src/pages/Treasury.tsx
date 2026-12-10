@@ -1,4 +1,4 @@
-import { Wallet, RefreshCw, ExternalLink, PieChart } from "lucide-react";
+import { Wallet, RefreshCw, ExternalLink, PieChart, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   useTreasuryTokenBalances,
@@ -7,7 +7,7 @@ import {
 import { useEkuboPrices } from "@/hooks/useEkuboPrice";
 import { DAO_TREASURY_ADDRESS, TOKEN_ADDRESS, GOVERNANCE_TOKEN_INITIAL_ALLOCATION } from "@/lib/constants";
 import { bigintToHex } from "@/lib/utils";
-import { useMemo } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { TreasuryPieChart } from "@/components/TreasuryPieChart";
 import { addAddressPadding } from "starknet";
 
@@ -23,8 +23,21 @@ type DisplayBalance = TreasuryTokenBalance & {
 };
 
 export function Treasury() {
-  const { balances, loading, error, refetch } =
-    useTreasuryTokenBalances(DAO_TREASURY_ADDRESS);
+  const {
+    balances,
+    loading,
+    error,
+    failedSymbols,
+    refetch: refetchBalances,
+  } = useTreasuryTokenBalances(DAO_TREASURY_ADDRESS);
+
+  // Refresh re-reads balances and re-quotes every price, even when the set of
+  // tokens is unchanged.
+  const [priceRefreshKey, setPriceRefreshKey] = useState(0);
+  const refetch = useCallback(() => {
+    refetchBalances();
+    setPriceRefreshKey((k) => k + 1);
+  }, [refetchBalances]);
 
   // Find tokens that need Ekubo price lookup
   const tokensNeedingPrices = useMemo(() => {
@@ -33,10 +46,18 @@ export function Treasury() {
       .map((balance) => balance.tokenAddress);
   }, [balances]);
 
-  // Fetch Ekubo prices for tokens without USD values
+  const tokenDecimals = useMemo(
+    () => Object.fromEntries(balances.map((b) => [b.tokenAddress, b.decimals])),
+    [balances]
+  );
+
+  // Every valuation comes from an Ekubo quote of one whole token into USDC,
+  // except the two USDC variants, which the price hook fixes at $1.
   const { prices: ekuboPrices, isLoading: ekuboLoading } = useEkuboPrices({
     tokens: tokensNeedingPrices,
     timeoutMs: 10000,
+    decimals: tokenDecimals,
+    refreshKey: priceRefreshKey,
   });
 
   // Merge on-chain balances with Ekubo prices and apply custom symbol overrides
@@ -328,7 +349,8 @@ export function Treasury() {
             DAO TREASURY
           </h1>
           <p className="text-gray-400 text-lg mb-2">
-            View all assets held by the Survivor DAO treasury
+            Tracked token holdings of the Survivor DAO treasury, valued with
+            Ekubo prices
           </p>
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <span className="font-mono">
@@ -356,6 +378,19 @@ export function Treasury() {
               REFRESH
             </Button>
           </div>
+          {failedSymbols.length > 0 && (
+            <div
+              role="alert"
+              className="mt-4 flex items-start gap-2 rounded border border-amber-500/60 bg-amber-500/10 px-3 py-2 text-sm text-amber-200"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Couldn't read the {failedSymbols.join(", ")} balance
+                {failedSymbols.length > 1 ? "s" : ""}, so the total below is
+                incomplete. Try Refresh.
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Stats Card */}
@@ -365,7 +400,9 @@ export function Treasury() {
               {totalUsdValue > 0 ? formatUsd(totalUsdValue) : "—"}
             </div>
             <div className="text-sm text-gray-400 uppercase tracking-wider">
-              Total Value (USD)
+              {failedSymbols.length > 0
+                ? "Total Value (USD, incomplete)"
+                : "Total Value of Tracked Tokens (USD)"}
             </div>
             <div className="mt-4 space-y-3">
               <div className="flex justify-between items-center">

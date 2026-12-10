@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { addAddressPadding, RpcProvider } from "starknet";
 import { TREASURY_TOKENS } from "@/lib/constants";
+import { findTokenByAddress } from "@/lib/utils/tokenUtils";
 
 export interface TreasuryTokenBalance {
   tokenAddress: string;
@@ -16,6 +17,9 @@ interface UseTreasuryTokenBalancesResult {
   balances: TreasuryTokenBalance[];
   loading: boolean;
   error: Error | null;
+  // Symbols of tracked tokens whose balance could not be read. When this is
+  // non-empty the balances (and any total built from them) are incomplete.
+  failedSymbols: string[];
   refetch: () => void;
 }
 
@@ -41,6 +45,7 @@ export const useTreasuryTokenBalances = (
   const [balances, setBalances] = useState<TreasuryTokenBalance[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
+  const [failedSymbols, setFailedSymbols] = useState<string[]>([]);
 
   const fetchBalances = useCallback(async () => {
     if (!holder) return;
@@ -50,24 +55,23 @@ export const useTreasuryTokenBalances = (
 
     const owner = addAddressPadding(holder).toLowerCase();
 
-    // Cairo 1 tokens expose balance_of; older ones only balanceOf.
+    // Every listed token implements balance_of (checked on mainnet). A token
+    // that only has balanceOf would need its own entrypoint in the list.
+    const U128 = 1n << 128n;
     const readBalance = async (token: string): Promise<bigint> => {
-      let result: string[];
-      try {
-        result = await provider.callContract({
-          contractAddress: token,
-          entrypoint: "balance_of",
-          calldata: [owner],
-        });
-      } catch {
-        result = await provider.callContract({
-          contractAddress: token,
-          entrypoint: "balanceOf",
-          calldata: [owner],
-        });
+      const result = await provider.callContract({
+        contractAddress: token,
+        entrypoint: "balance_of",
+        calldata: [owner],
+      });
+      // u256 = exactly two u128 limbs; anything else is a bad response.
+      if (result.length !== 2) {
+        throw new Error(`Unexpected balance_of result: ${JSON.stringify(result)}`);
       }
-      const low = BigInt(result[0] ?? 0);
-      const high = BigInt(result[1] ?? 0);
+      const [low, high] = result.map((x) => BigInt(x));
+      if (low < 0n || low >= U128 || high < 0n || high >= U128) {
+        throw new Error(`balance_of limbs out of range: ${JSON.stringify(result)}`);
+      }
       return low + (high << 128n);
     };
 
@@ -76,18 +80,20 @@ export const useTreasuryTokenBalances = (
         TREASURY_TOKENS.map((t) => readBalance(t.address))
       );
 
-      const failed = results.filter((r) => r.status === "rejected");
-      if (failed.length === results.length) {
-        throw (failed[0] as PromiseRejectedResult).reason;
+      const rejected = results.filter((r) => r.status === "rejected");
+      if (rejected.length === results.length) {
+        throw (rejected[0] as PromiseRejectedResult).reason;
       }
 
       const next: TreasuryTokenBalance[] = [];
+      const failed: string[] = [];
       results.forEach((r, i) => {
         if (r.status !== "fulfilled") {
           console.error(
             `Failed to read ${TREASURY_TOKENS[i].symbol} balance:`,
             r.reason
           );
+          failed.push(TREASURY_TOKENS[i].symbol);
           return;
         }
         if (r.value === 0n) return;
@@ -98,17 +104,19 @@ export const useTreasuryTokenBalances = (
           decimals: token.decimals,
           name: token.name,
           symbol: token.symbol,
-          logo: token.logo,
+          logo: token.logo ?? findTokenByAddress(token.address)?.logo_url,
         });
       });
 
       setBalances(next);
+      setFailedSymbols(failed);
     } catch (err) {
       console.error("Error fetching treasury balances:", err);
       setError(
         err instanceof Error ? err : new Error("Failed to read balances")
       );
       setBalances([]);
+      setFailedSymbols([]);
     } finally {
       setLoading(false);
     }
@@ -118,5 +126,5 @@ export const useTreasuryTokenBalances = (
     fetchBalances();
   }, [fetchBalances]);
 
-  return { balances, loading, error, refetch: fetchBalances };
+  return { balances, loading, error, failedSymbols, refetch: fetchBalances };
 };

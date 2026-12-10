@@ -23,11 +23,15 @@ interface PriceResult {
 interface UseEkuboPricesProps {
   tokens: string[]; // Array of token addresses
   timeoutMs?: number; // Optional timeout parameter
+  // Decimals per token address. The quoter prices an amount in base units,
+  // so one whole token is 10^decimals; defaults to 18 when not given.
+  decimals?: Record<string, number>;
+  // Change this to re-fetch every quote even when the token set is the same.
+  refreshKey?: number;
 }
 
 const EKUBO_API_BASE = "https://prod-api-quoter.ekubo.org";
 const CHAIN_ID_DECIMAL = "23448594291968334"; // SN_MAIN in decimal
-const STANDARD_AMOUNT = "1000000000000000000"; // 1 token with 18 decimals
 // USDC address for quotes
 const USDC_ADDRESS = "0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb";
 
@@ -40,6 +44,8 @@ const USDC_ADDRESSES = [
 export const useEkuboPrices = ({
   tokens,
   timeoutMs = 10000,
+  decimals = {},
+  refreshKey = 0,
 }: UseEkuboPricesProps) => {
   const [prices, setPrices] = useState<TokenPrices>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -56,6 +62,9 @@ export const useEkuboPrices = ({
 
   // Sort token addresses to ensure consistent key regardless of order
   const tokensKey = JSON.stringify([...tokens].sort());
+  const decimalsKey = JSON.stringify(
+    [...tokens].sort().map((t) => decimals[t] ?? 18)
+  );
 
   // Safe check if a token is available (has price, not loading, no error)
   const isTokenAvailable = useCallback(
@@ -163,7 +172,8 @@ export const useEkuboPrices = ({
           const fetchPromise = (async () => {
             try {
               // Quoter API format: /{chainId}/{amount}/{tokenAddress}/{quoteToken}
-              const apiUrl = `${EKUBO_API_BASE}/${CHAIN_ID_DECIMAL}/${STANDARD_AMOUNT}/${normalizedAddress}/${USDC_ADDRESS}`;
+              const oneToken = (10n ** BigInt(decimals[tokenAddress] ?? 18)).toString();
+              const apiUrl = `${EKUBO_API_BASE}/${CHAIN_ID_DECIMAL}/${oneToken}/${normalizedAddress}/${USDC_ADDRESS}`;
 
               console.log(`Fetching price from quoter API: ${apiUrl}`);
 
@@ -231,7 +241,9 @@ export const useEkuboPrices = ({
     };
 
     fetchPrices();
-  }, [tokensKey, timeoutMs]);
+    // decimals is captured through decimalsKey; tokens through tokensKey.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tokensKey, decimalsKey, timeoutMs, refreshKey]);
 
   return {
     prices,
