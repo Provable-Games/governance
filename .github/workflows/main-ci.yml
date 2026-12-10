@@ -117,10 +117,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
 
+      # package-lock.json is the lockfile Vercel installs from; npm ci fails
+      # if it is out of sync with package.json.
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
 
       # Surface the failure as a visible annotation + job summary, since
       # continue-on-error otherwise reports this job as a plain green check.
@@ -129,7 +135,7 @@ jobs:
           set -o pipefail
           LOG="$RUNNER_TEMP/ui-lint.log"
 
-          if bun run lint 2>&1 | tee "$LOG"; then
+          if npm run lint 2>&1 | tee "$LOG"; then
             echo "UI lint passed." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -154,14 +160,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
 
+      # package-lock.json is the lockfile Vercel installs from; npm ci fails
+      # if it is out of sync with package.json.
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
 
       # `build` is `tsc -b && vite build`, so this typechecks the UI too.
       - name: Build
-        run: bun run build
+        run: npm run build
 
   indexer-api-lint:
     needs: changes
@@ -173,19 +185,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            indexer/package-lock.json
+            api/package-lock.json
 
       - name: Lint indexer
         if: needs.changes.outputs.indexer == 'true'
         run: |
           cd indexer
-          npm install
+          npm ci
           npx tsc --noEmit
 
       - name: Lint api
         if: needs.changes.outputs.api == 'true'
         run: |
           cd api
-          npm install
+          npm ci
           npx tsc --noEmit
 
   indexer-build:
@@ -201,9 +217,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: indexer/package-lock.json
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build
         run: npm run build
@@ -221,9 +239,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build
         run: npm run build
