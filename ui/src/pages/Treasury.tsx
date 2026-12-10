@@ -1,6 +1,9 @@
 import { Wallet, RefreshCw, ExternalLink, PieChart } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useTreasuryTokenBalances } from "@/hooks/useTreasuryTokenBalances";
+import {
+  useTreasuryTokenBalances,
+  type TreasuryTokenBalance,
+} from "@/hooks/useTreasuryTokenBalances";
 import { useEkuboPrices } from "@/hooks/useEkuboPrice";
 import { DAO_TREASURY_ADDRESS, TOKEN_ADDRESS, GOVERNANCE_TOKEN_INITIAL_ALLOCATION } from "@/lib/constants";
 import { bigintToHex } from "@/lib/utils";
@@ -11,6 +14,12 @@ import { addAddressPadding } from "starknet";
 // Custom token symbol overrides
 const TOKEN_SYMBOL_OVERRIDES: Record<string, string> = {
   "0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06f3ecf368a8": "USDC.e",
+};
+
+// A balance row; the governance token is split into two rows.
+type DisplayBalance = TreasuryTokenBalance & {
+  _splitType?: "initial" | "buybacks";
+  _customColor?: string;
 };
 
 export function Treasury() {
@@ -37,7 +46,7 @@ export function Treasury() {
       const normalizedAddress = addAddressPadding(balance.tokenAddress).toLowerCase();
       const customSymbol = TOKEN_SYMBOL_OVERRIDES[normalizedAddress];
 
-      let enrichedBalance = { ...balance };
+      const enrichedBalance = { ...balance };
 
       if (customSymbol) {
         enrichedBalance.symbol = customSymbol;
@@ -68,7 +77,7 @@ export function Treasury() {
   const significantBalances = useMemo(() => {
     const normalizedTokenAddress = addAddressPadding(TOKEN_ADDRESS).toLowerCase();
 
-    const balancesWithSplit = enrichedBalances.flatMap((balance) => {
+    const balancesWithSplit = enrichedBalances.flatMap((balance): DisplayBalance[] => {
       // Check if this is the governance token
       const isGovernanceToken =
         addAddressPadding(balance.tokenAddress).toLowerCase() === normalizedTokenAddress;
@@ -125,7 +134,7 @@ export function Treasury() {
   // Prepare data for pie chart
   const pieChartData = useMemo(() => {
     return significantBalances
-      .map((balance: any) => ({
+      .map((balance) => ({
         label: balance.name || balance.symbol || "Unknown",
         value: balance.usdBalance!,
         symbol: balance.symbol,
@@ -435,13 +444,13 @@ export function Treasury() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-lg font-['Cinzel'] font-bold text-[#FFE97F]">
-                          {(balance as any)._splitType
+                          {balance._splitType
                             ? balance.name
                             : balance.symbol || "Unknown"}
                         </span>
                         {balance.name &&
                           balance.name !== balance.symbol &&
-                          !(balance as any)._splitType && (
+                          !balance._splitType && (
                             <span className="hidden sm:inline text-sm text-gray-400">
                               {balance.name}
                             </span>
