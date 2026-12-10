@@ -7,7 +7,7 @@ export function hexToDecimal(hex: string): string {
 }
 
 // Helper function to fetch from custom REST API
-async function fetchAPI<T = any>(
+async function fetchAPI<T>(
   endpoint: string,
   params?: Record<string, string>
 ): Promise<T> {
@@ -31,77 +31,100 @@ async function fetchAPI<T = any>(
   return response.json();
 }
 
+// Row shapes returned by the governance REST API
+
+export interface Proposal {
+  event_id: string;
+  proposal_id: string;
+  proposer: string;
+  vote_start: number;
+  vote_end: number;
+  description: string;
+  proposal_id_hex: string;
+  proposer_hex: string;
+}
+
+export interface ProposalCall {
+  proposal_id: string;
+  call_index: number;
+  to_address: string;
+  selector: string;
+  calldata: string[];
+  proposal_id_hex: string;
+  to_address_hex: string;
+  selector_hex: string;
+}
+
+export interface Vote {
+  event_id: string;
+  proposal_id: string;
+  voter: string;
+  support: number;
+  weight: string;
+  reason: string;
+  params: string[] | null;
+  weight_sortable: string;
+  proposal_id_hex: string;
+  voter_hex: string;
+}
+
+export interface ProposalQueued {
+  event_id: string;
+  proposal_id: string;
+  eta_seconds: string;
+  proposal_id_hex: string;
+}
+
+export interface ProposalExecuted {
+  event_id: string;
+  proposal_id: string;
+  proposal_id_hex: string;
+  transaction_hash: string;
+  transaction_hash_hex: string;
+  block_number: number;
+  block_time: string;
+}
+
+export interface ProposalCanceled {
+  event_id: string;
+  proposal_id: string;
+  proposal_id_hex: string;
+}
+
+interface DelegateRow {
+  delegate: string;
+  current_votes: string;
+  delegate_hex: string;
+}
+
+/** A delegate as returned by getTopDelegates (API row plus decimal `votes`). */
+export type TopDelegate = DelegateRow & {
+  votes: string;
+  last_updated: null;
+};
+
 // Governance Queries
 
 export async function getProposals() {
-  return fetchAPI<
-    Array<{
-      event_id: string;
-      proposal_id: string;
-      proposer: string;
-      vote_start: number;
-      vote_end: number;
-      description: string;
-      proposal_id_hex: string;
-      proposer_hex: string;
-    }>
-  >("/api/governance/proposals");
+  return fetchAPI<Proposal[]>("/api/governance/proposals");
 }
 
 export async function getProposalById(proposalId: string) {
-  return fetchAPI<{
-    event_id: string;
-    proposal_id: string;
-    proposer: string;
-    vote_start: number;
-    vote_end: number;
-    description: string;
-    proposal_id_hex: string;
-    proposer_hex: string;
-  }>(`/api/governance/proposals/${proposalId}`);
+  return fetchAPI<Proposal>(`/api/governance/proposals/${proposalId}`);
 }
 
 export async function getProposalCalls(proposalId: string) {
-  return fetchAPI<
-    Array<{
-      proposal_id: string;
-      call_index: number;
-      to_address: string;
-      selector: string;
-      calldata: string[];
-      proposal_id_hex: string;
-      to_address_hex: string;
-      selector_hex: string;
-    }>
-  >(`/api/governance/proposals/${proposalId}/calls`);
+  return fetchAPI<ProposalCall[]>(`/api/governance/proposals/${proposalId}/calls`);
 }
 
 export async function getVotesForProposal(proposalId: string) {
-  return fetchAPI<
-    Array<{
-      event_id: string;
-      proposal_id: string;
-      voter: string;
-      support: number;
-      weight: string;
-      reason: string;
-      params: string[] | null;
-      weight_sortable: string;
-      proposal_id_hex: string;
-      voter_hex: string;
-    }>
-  >(`/api/governance/proposals/${proposalId}/votes`);
+  return fetchAPI<Vote[]>(`/api/governance/proposals/${proposalId}/votes`);
 }
 
 export async function getProposalQueued(proposalId: string) {
   try {
-    return await fetchAPI<{
-      event_id: string;
-      proposal_id: string;
-      eta_seconds: string;
-      proposal_id_hex: string;
-    }>(`/api/governance/proposals/${proposalId}/queued`);
-  } catch (error) {
+    return await fetchAPI<ProposalQueued>(`/api/governance/proposals/${proposalId}/queued`);
+  } catch {
     // Return null if proposal hasn't been queued (404)
     return null;
   }
@@ -109,16 +132,8 @@ export async function getProposalQueued(proposalId: string) {
 
 export async function getProposalExecuted(proposalId: string) {
   try {
-    return await fetchAPI<{
-      event_id: string;
-      proposal_id: string;
-      proposal_id_hex: string;
-      transaction_hash: string;
-      transaction_hash_hex: string;
-      block_number: number;
-      block_time: string;
-    }>(`/api/governance/proposals/${proposalId}/executed`);
-  } catch (error) {
+    return await fetchAPI<ProposalExecuted>(`/api/governance/proposals/${proposalId}/executed`);
+  } catch {
     // Return null if proposal hasn't been executed (404)
     return null;
   }
@@ -126,32 +141,15 @@ export async function getProposalExecuted(proposalId: string) {
 
 export async function getProposalCanceled(proposalId: string) {
   try {
-    return await fetchAPI<{
-      event_id: string;
-      proposal_id: string;
-      proposal_id_hex: string;
-    }>(`/api/governance/proposals/${proposalId}/canceled`);
-  } catch (error) {
+    return await fetchAPI<ProposalCanceled>(`/api/governance/proposals/${proposalId}/canceled`);
+  } catch {
     // Return null if proposal hasn't been canceled (404)
     return null;
   }
 }
 
 export async function getVotesByVoter(voterAddress: string) {
-  return fetchAPI<
-    Array<{
-      event_id: string;
-      proposal_id: string;
-      voter: string;
-      support: number;
-      weight: string;
-      reason: string;
-      params: string[] | null;
-      weight_sortable: string;
-      proposal_id_hex: string;
-      voter_hex: string;
-    }>
-  >(`/api/governance/votes/address/${voterAddress}`);
+  return fetchAPI<Vote[]>(`/api/governance/votes/address/${voterAddress}`);
 }
 
 export async function getCurrentDelegations() {
@@ -176,16 +174,10 @@ export async function getDelegationByAddress(address: string) {
   };
 }
 
-export async function getTopDelegates(limit: number = 10, offset: number = 0, minVotes: string = "1000000000000000000") {
+export async function getTopDelegates(limit: number = 10, offset: number = 0, minVotes: string = "1000000000000000000"): Promise<TopDelegate[]> {
   // The custom API returns all delegates sorted by current_votes desc
   // We'll filter client-side for now
-  const allDelegates = await fetchAPI<
-    Array<{
-      delegate: string;
-      current_votes: string;
-      delegate_hex: string;
-    }>
-  >("/api/governance/delegates");
+  const allDelegates = await fetchAPI<DelegateRow[]>("/api/governance/delegates");
 
   // Filter by minVotes and apply pagination
   // Convert hex votes to decimal for comparison
@@ -204,11 +196,7 @@ export async function getTopDelegates(limit: number = 10, offset: number = 0, mi
 }
 
 export async function getDelegateVotingPower(delegateAddress: string) {
-  const result = await fetchAPI<{
-    delegate: string;
-    current_votes: string;
-    delegate_hex: string;
-  }>(`/api/governance/delegates/${delegateAddress}`);
+  const result = await fetchAPI<DelegateRow>(`/api/governance/delegates/${delegateAddress}`);
 
   // Map to old format for backwards compatibility
   return {

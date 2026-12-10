@@ -146,7 +146,7 @@ export function findTokenByAddress(address: string | bigint) {
   }
 
   return (
-    mainnetTokens.find((token: any) => {
+    mainnetTokens.find((token) => {
       const tokenAddress = token.l2_token_address
         .toLowerCase()
         .replace(/^0x/, "");

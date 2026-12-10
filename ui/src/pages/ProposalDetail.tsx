@@ -70,9 +70,9 @@ export function ProposalDetail() {
   const [isVoting, setIsVoting] = useState(false);
   const [isQueueing, setIsQueueing] = useState(false);
   const [isExecuting, setIsExecuting] = useState(false);
-  const [proposal, setProposal] = useState<any>(null);
-  const [calls, setCalls] = useState<any[]>([]);
-  const [votes, setVotes] = useState<any[]>([]);
+  const [proposal, setProposal] = useState<db.Proposal | null>(null);
+  const [calls, setCalls] = useState<db.ProposalCall[]>([]);
+  const [votes, setVotes] = useState<db.Vote[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [votingPowerAtSnapshot, setVotingPowerAtSnapshot] =
@@ -81,8 +81,10 @@ export function ProposalDetail() {
   const [userVote, setUserVote] = useState<VoteType | null>(null);
   const [totalSupplyAtSnapshot, setTotalSupplyAtSnapshot] =
     useState<bigint>(0n);
-  const [queuedData, setQueuedData] = useState<any>(null);
-  const [executedData, setExecutedData] = useState<any>(null);
+  const [queuedData, setQueuedData] =
+    useState<db.ProposalQueued | null>(null);
+  const [executedData, setExecutedData] =
+    useState<db.ProposalExecuted | null>(null);
   const [showAllVoters, setShowAllVoters] = useState(false);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
@@ -141,7 +143,7 @@ export function ProposalDetail() {
         // Check if user has already voted
         if (address && votesData) {
           const userVoteData = votesData.find(
-            (v: any) => v.voter_hex.toLowerCase() === address.toLowerCase(),
+            (v) => v.voter_hex.toLowerCase() === address.toLowerCase(),
           );
           if (userVoteData) {
             setHasVoted(true);
@@ -375,7 +377,7 @@ export function ProposalDetail() {
         return {
           contractAddress: bigintToHex(call.to_address),
           entrypoint: selectorHex, // Pass selector as entrypoint for now
-          calldata: call.calldata.map((data: any) => bigintToHex(data)),
+          calldata: call.calldata.map((data) => bigintToHex(data)),
         };
       });
 
@@ -437,7 +439,7 @@ export function ProposalDetail() {
         return {
           contractAddress: bigintToHex(call.to_address),
           entrypoint: selectorHex, // Pass selector as entrypoint for now
-          calldata: call.calldata.map((data: any) => bigintToHex(data)),
+          calldata: call.calldata.map((data) => bigintToHex(data)),
         };
       });
 
@@ -484,7 +486,8 @@ export function ProposalDetail() {
     }
   };
 
-  const getVoteTypeLabel = (voteType: VoteType) => {
+  // Takes a raw `support` value from the indexer; anything outside VoteType is "Unknown".
+  const getVoteTypeLabel = (voteType: number) => {
     switch (voteType) {
       case VoteType.For:
         return "For";
