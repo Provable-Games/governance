@@ -3,6 +3,7 @@ import { useAccount, useProvider } from "@starknet-react/core";
 import GOVERNOR_ABI from "@/lib/abis/governor";
 import { type Call } from "starknet";
 import { GOVERNOR_ADDRESS } from "@/lib/constants";
+import { waitForSuccess } from "@/lib/tx";
 
 // Vote types as const object
 export const VoteType = {
@@ -72,7 +73,7 @@ export function useGovernor() {
         calldata: call.calldata,
       });
 
-      await provider.waitForTransaction(tx.transaction_hash);
+      await waitForSuccess(provider, tx.transaction_hash);
       return tx.transaction_hash;
     } catch (error) {
       console.error("Failed to create proposal:", error);
@@ -96,7 +97,7 @@ export function useGovernor() {
         calldata: call.calldata,
       });
 
-      await provider.waitForTransaction(tx.transaction_hash);
+      await waitForSuccess(provider, tx.transaction_hash);
       return tx.transaction_hash;
     } catch (error) {
       console.error("Failed to cast vote:", error);
@@ -150,7 +151,7 @@ export function useGovernor() {
         calldata: call.calldata,
       });
 
-      await provider.waitForTransaction(tx.transaction_hash);
+      await waitForSuccess(provider, tx.transaction_hash);
       return tx.transaction_hash;
     } catch (error) {
       console.error("Failed to queue proposal:", error);
@@ -189,7 +190,7 @@ export function useGovernor() {
         calldata: call.calldata,
       });
 
-      await provider.waitForTransaction(tx.transaction_hash);
+      await waitForSuccess(provider, tx.transaction_hash);
       return tx.transaction_hash;
     } catch (error) {
       console.error("Failed to execute proposal:", error);
