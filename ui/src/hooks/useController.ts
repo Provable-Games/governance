@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useConnect, useAccount } from "@starknet-react/core";
-import { ControllerConnector } from "@cartridge/connector";
+import ControllerConnector from "@cartridge/connector/controller";
 
 export const useConnectedController = () => {
   const { connector } = useConnect();
