@@ -1,299 +1,238 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  :root {
-    /* Gameified color palette */
-    --background: 0 0% 0%;
-    --foreground: 0 0% 95%;
-    --card: 120 20% 7%;
-    --card-foreground: 0 0% 95%;
-    --popover: 120 20% 7%;
-    --popover-foreground: 0 0% 95%;
-    --primary: 48 100% 74%; /* Gold #FFE97F */
-    --primary-foreground: 0 0% 0%;
-    --secondary: 120 50% 10%;
-    --secondary-foreground: 48 100% 74%;
-    --muted: 120 20% 15%;
-    --muted-foreground: 0 0% 70%;
-    --accent: 135 100% 56%; /* Lime green #1aff5c */
-    --accent-foreground: 0 0% 0%;
-    --destructive: 0 84% 40%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 150 60% 15%;
-    --input: 0 0% 0%;
-    --ring: 48 100% 74%;
-    --radius: 0.5rem;
-
-    /* Custom properties */
-    --gold: #FFE97F;
-    --gold-hover: #FFD700;
-    --lime: #1aff5c;
-    --forest: #003311;
-    --dark-green: rgb(8, 62, 34);
-  }
-
-  .dark {
-    --background: 0 0% 0%;
-    --foreground: 0 0% 95%;
-    --card: 120 20% 7%;
-    --card-foreground: 0 0% 95%;
-    --popover: 120 20% 7%;
-    --popover-foreground: 0 0% 95%;
-    --primary: 48 100% 74%;
-    --primary-foreground: 0 0% 0%;
-    --secondary: 120 50% 10%;
-    --secondary-foreground: 48 100% 74%;
-    --muted: 120 20% 15%;
-    --muted-foreground: 0 0% 70%;
-    --accent: 135 100% 56%;
-    --accent-foreground: 0 0% 0%;
-    --destructive: 0 84% 40%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 150 60% 15%;
-    --input: 0 0% 0%;
-    --ring: 48 100% 74%;
-  }
+/* ---------------------------------------------------------------------------
+ * Fonts: self-hosted (latin subset), SIL OFL. See public/fonts/OFL-*.txt.
+ * ------------------------------------------------------------------------- */
+@font-face {
+  font-family: "Cinzel";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/fonts/cinzel-latin-var.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-var.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-500.woff2") format("woff2");
 }
 
+/* ---------------------------------------------------------------------------
+ * Design tokens. Colours are RGB channels so Tailwind alpha modifiers work.
+ * Contrast (WCAG 2.1) of each text colour on surface/overlay is noted.
+ * ------------------------------------------------------------------------- */
 @layer base {
+  :root {
+    /* Surfaces */
+    --c-bg: 11 15 12; /* #0B0F0C */
+    --c-surface: 18 24 19; /* #121813 */
+    --c-raised: 25 33 27; /* #19211B */
+    --c-overlay: 32 42 34; /* #202A22 */
+
+    /* Lines: `line` is decorative; `line-strong` marks interactive edges (>=3:1) */
+    --c-line: 38 53 42; /* #26352A */
+    --c-line-strong: 90 122 96; /* #5A7A60  3.76 surface / 3.10 overlay */
+
+    /* Text */
+    --c-fg: 236 239 233; /* #ECEFE9  15.5 / 12.8 */
+    --c-fg-2: 180 189 178; /* #B4BDB2  9.3 / 7.7 */
+    --c-fg-3: 138 149 136; /* #8A9588  5.8 / 4.76  (minimum for any text) */
+
+    /* Brand + semantic */
+    --c-gold: 255 233 127; /* #FFE97F  14.8 / 12.2 */
+    --c-gold-muted: 217 196 99; /* #D9C463 */
+    --c-for: 26 255 92; /* #1AFF5C  13.3 / 11.0  live, success, For */
+    --c-against: 255 122 107; /* #FF7A6B  7.1 / 5.8  Against, errors */
+    --c-abstain: 169 176 186; /* #A9B0BA  8.2 / 6.8  Abstain, neutral */
+    --c-info: 125 184 255; /* #7DB8FF  8.7 / 7.2  Queued, links */
+    --c-warn: 255 181 71; /* #FFB547  10.3 / 8.4  warnings */
+    --c-on-accent: 11 15 12; /* text on gold/for/against fills */
+
+    /* Data-viz palette, in order */
+    --c-viz-1: 255 233 127; /* gold */
+    --c-viz-2: 26 255 92; /* lime */
+    --c-viz-3: 63 193 176; /* teal */
+    --c-viz-4: 125 184 255; /* sky */
+    --c-viz-5: 255 181 71; /* amber */
+    --c-viz-6: 255 143 163; /* rose */
+    --c-viz-7: 183 156 255; /* violet */
+    --c-viz-8: 138 149 136; /* stone */
+
+    --header-h: 64px;
+    color-scheme: dark;
+  }
+
   * {
-    @apply border-border;
+    @apply border-line;
   }
 
   html {
-    @apply dark;
+    background-color: rgb(var(--c-bg));
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply text-foreground;
-    font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Oxygen',
-      'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-      sans-serif;
-    font-weight: 400;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    @apply bg-bg font-sans text-body text-fg antialiased;
+    font-feature-settings: "kern", "liga";
     min-height: 100vh;
     margin: 0;
-    padding: 0;
   }
 
+  /* Dungeon artwork behind everything, under a strong scrim so content
+     surfaces stay calm. Only the top of the page shows the art clearly. */
   body::before {
-    content: '';
+    content: "";
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url('/images/ammit.png');
-    background-position: center center;
+    inset: 0;
+    background-image: url("/images/ammit.png");
+    background-position: center top;
     background-size: cover;
     background-repeat: no-repeat;
-    background-attachment: fixed;
     z-index: -2;
   }
-
   body::after {
-    content: '';
+    content: "";
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(135deg, rgba(0, 26, 13, 0.6) 0%, rgba(0, 51, 17, 0.6) 100%);
+    inset: 0;
+    background:
+      radial-gradient(120% 60% at 50% 0%, rgb(var(--c-bg) / 0.55) 0%, rgb(var(--c-bg) / 0.9) 60%),
+      rgb(var(--c-bg) / 0.35);
     z-index: -1;
   }
 
   #root {
     position: relative;
     min-height: 100vh;
-    background: transparent;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Cinzel', serif;
-    font-weight: 700;
-    color: var(--gold);
-    text-shadow: 0 0 20px rgba(255, 233, 127, 0.5), 0 2px 8px #003311;
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-fg;
   }
 
-  /* Custom scrollbar */
+  a {
+    text-underline-offset: 3px;
+  }
+
+  /* One focus treatment everywhere: 2px gold ring, 2px offset. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-gold));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: rgb(var(--c-gold) / 0.3);
+    color: rgb(var(--c-fg));
+  }
+
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
   }
-
   ::-webkit-scrollbar-track {
-    background: rgba(0, 51, 17, 0.3);
-    border-radius: 4px;
+    background: rgb(var(--c-bg));
   }
-
   ::-webkit-scrollbar-thumb {
-    background: var(--gold);
-    border-radius: 4px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--gold-hover);
-  }
-
-  /* Glowing text animation */
-  @keyframes glow {
-    from {
-      text-shadow: 0 0 30px rgba(255, 233, 127, 0.5), 0 2px 8px #003311;
-    }
-    to {
-      text-shadow: 0 0 40px rgba(255, 233, 127, 0.8), 0 2px 12px #003311;
-    }
-  }
-
-  @keyframes pulse-lime {
-    from {
-      text-shadow: 0 0 20px rgba(26, 255, 92, 0.5);
-    }
-    to {
-      text-shadow: 0 0 30px rgba(26, 255, 92, 0.8);
-    }
-  }
-
-  .glow {
-    animation: glow 2s ease-in-out infinite alternate;
-  }
-
-  .pulse-lime {
-    animation: pulse-lime 2s ease-in-out infinite alternate;
+    background: rgb(var(--c-line-strong));
+    border-radius: 999px;
+    border: 2px solid rgb(var(--c-bg));
   }
 }
 
 @layer components {
-  /* Gameified card styles - matching claims app */
-  .game-card {
-    @apply relative overflow-hidden rounded-xl;
-    background: rgba(17, 17, 17, 0.95);
-    border: 2px solid rgb(8, 62, 34);
-    backdrop-filter: blur(12px);
-    transition: all 0.3s ease;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  /* Numbers: tabular, lining figures so columns align. */
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
-  .game-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--gold);
-    box-shadow: 0 12px 40px rgba(255, 233, 127, 0.25);
+  /* The only uppercase style in the system. */
+  .label {
+    @apply text-label uppercase text-fg-3;
   }
 
-  /* Main container card - for pages */
-  .main-container {
-    background: rgba(17, 17, 17, 0.95);
-    border: 2px solid rgb(8, 62, 34);
-    border-radius: 12px;
-    backdrop-filter: blur(12px);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    padding: 1rem;
+  /* Page H1 and proposal title: Cinzel, one soft static glow. */
+  .display-title {
+    @apply font-display text-fg;
+    text-shadow: 0 0 24px rgb(var(--c-gold) / 0.18);
   }
 
-  @media (min-width: 640px) {
-    .main-container {
-      padding: 2rem;
-    }
+  .skeleton {
+    @apply rounded-md bg-raised;
+    background-image: linear-gradient(
+      90deg,
+      rgb(var(--c-raised)) 0px,
+      rgb(var(--c-overlay)) 80px,
+      rgb(var(--c-raised)) 160px
+    );
+    background-size: 800px 100%;
+    animation: shimmer 1.4s linear infinite;
   }
 
-  /* Metric card style */
-  .metric-card {
-    background: rgba(255, 233, 127, 0.05);
-    border: 1px solid rgba(255, 233, 127, 0.2);
-    border-radius: 8px;
-    padding: 0.75rem;
-    transition: all 0.2s ease;
+  /* Markdown in proposal descriptions. */
+  .prose-gov {
+    @apply prose prose-invert max-w-none text-fg-2;
+    --tw-prose-body: rgb(var(--c-fg-2));
+    --tw-prose-headings: rgb(var(--c-fg));
+    --tw-prose-links: rgb(var(--c-gold));
+    --tw-prose-bold: rgb(var(--c-fg));
+    --tw-prose-counters: rgb(var(--c-fg-3));
+    --tw-prose-bullets: rgb(var(--c-fg-3));
+    --tw-prose-hr: rgb(var(--c-line));
+    --tw-prose-quotes: rgb(var(--c-fg-2));
+    --tw-prose-quote-borders: rgb(var(--c-gold) / 0.5);
+    --tw-prose-code: rgb(var(--c-fg));
+    --tw-prose-th-borders: rgb(var(--c-line-strong));
+    --tw-prose-td-borders: rgb(var(--c-line));
   }
-
-  .metric-card:hover {
-    background: rgba(255, 233, 127, 0.08);
-    transform: translateY(-1px);
+  .prose-gov > :first-child {
+    margin-top: 0;
   }
-
-  /* Game button styles */
-  .btn-gold {
-    background: linear-gradient(135deg, #FFE97F 0%, #FFD700 100%);
-    color: #000000;
-    font-weight: 600;
-    border: none;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(255, 233, 127, 0.3);
-    transition: all 0.2s ease;
+  .prose-gov :where(h1, h2, h3) {
+    @apply font-sans font-semibold;
   }
-
-  .btn-gold:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(255, 233, 127, 0.4);
+  .prose-gov :where(code):not(:where(pre *)) {
+    @apply rounded-sm bg-raised px-1 py-0.5 font-mono text-[0.85em] font-normal;
   }
-
-  .btn-gold-outline {
-    background: transparent;
-    color: var(--gold);
-    font-weight: 600;
-    border: 2px solid var(--gold);
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(255, 233, 127, 0.2);
-    transition: all 0.2s ease;
+  .prose-gov :where(code):not(:where(pre *))::before,
+  .prose-gov :where(code):not(:where(pre *))::after {
+    content: none;
   }
-
-  .btn-gold-outline:hover {
-    background: rgba(255, 233, 127, 0.1);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(255, 233, 127, 0.3);
+  .prose-gov :where(table) {
+    @apply block overflow-x-auto;
   }
+}
 
-  .btn-success {
-    background: linear-gradient(135deg, #1aff5c 0%, #00cc44 100%);
-    color: #000000;
-    font-weight: 600;
-    box-shadow: 0 4px 12px rgba(26, 255, 92, 0.3);
-    transition: all 0.2s ease;
+/* Motion: honour reduced-motion everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-
-  .btn-success:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(26, 255, 92, 0.4);
-  }
-
-  /* Gameified input styles */
-  .game-input {
-    background: rgba(0, 0, 0, 0.4);
-    border: 2px solid rgb(8, 62, 34);
-    border-radius: 8px;
-    color: white;
-    backdrop-filter: blur(4px);
-    transition: all 0.2s ease;
-  }
-
-  .game-input:focus {
-    border-color: var(--gold);
-    background: rgba(0, 0, 0, 0.6);
-    box-shadow: 0 0 0 2px rgba(255, 233, 127, 0.2);
-    outline: none;
-  }
-
-  /* Badge styles */
-  .badge-gold {
-    background: rgba(255, 233, 127, 0.2);
-    color: var(--gold);
-    border: 1px solid rgba(255, 233, 127, 0.3);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    font-size: 0.7rem;
-  }
-
-  .badge-lime {
-    background: rgba(26, 255, 92, 0.2);
-    color: var(--lime);
-    border: 1px solid rgba(26, 255, 92, 0.3);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    font-size: 0.7rem;
+  .skeleton {
+    background-image: none;
   }
 }
