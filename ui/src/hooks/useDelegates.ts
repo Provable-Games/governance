@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as db from "@/lib/db";
 import { HIDDEN_PROPOSAL_IDS } from "@/lib/constants";
 import { bigintToHex } from "@/lib/utils";
@@ -72,43 +72,54 @@ export function useDelegateBoard() {
   };
 }
 
-/** Voting record (For/Against/Abstain counts) for each address in `addresses`. */
+const RECORDS_DEBOUNCE_MS = 250;
+
+/**
+ * Voting record (For/Against/Abstain counts) for each address in `addresses`.
+ * Waits for the address list to settle (search typing) and fetches each
+ * address once per visit, so typing a query doesn't send a request per
+ * delegate per keystroke.
+ */
 export function useDelegateRecords(addresses: string[]) {
   const [records, setRecords] = useState<Map<string, DelegateRecord>>(new Map());
+  // Addresses fetched or in flight; a failed fetch is removed to allow a retry.
+  const requested = useRef(new Set<string>());
   const key = addresses.join(",");
 
   useEffect(() => {
     if (!key) return;
-    let cancelled = false;
-    const list = key.split(",");
-    Promise.all(
-      list.map(async (addr) => {
-        try {
-          const votes = (await db.getVotesByVoter(addr)).filter(
-            (v) => !HIDDEN_PROPOSAL_IDS.includes(v.proposal_id),
-          );
-          const rec: DelegateRecord = {
-            forVotes: votes.filter((v) => v.support === 1).length,
-            againstVotes: votes.filter((v) => v.support === 0).length,
-            abstainVotes: votes.filter((v) => v.support === 2).length,
-            voted: new Set(votes.map((v) => v.proposal_id)).size,
-          };
-          return [normalizeAddress(addr), rec] as const;
-        } catch {
-          return null;
-        }
-      }),
-    ).then((entries) => {
-      if (cancelled) return;
-      setRecords((prev) => {
-        const next = new Map(prev);
-        entries.forEach((e) => e && next.set(e[0], e[1]));
-        return next;
+    const t = setTimeout(() => {
+      const list = key.split(",").filter((addr) => !requested.current.has(normalizeAddress(addr)));
+      if (list.length === 0) return;
+      list.forEach((addr) => requested.current.add(normalizeAddress(addr)));
+      Promise.all(
+        list.map(async (addr) => {
+          try {
+            const votes = (await db.getVotesByVoter(addr)).filter(
+              (v) => !HIDDEN_PROPOSAL_IDS.includes(v.proposal_id),
+            );
+            const rec: DelegateRecord = {
+              forVotes: votes.filter((v) => v.support === 1).length,
+              againstVotes: votes.filter((v) => v.support === 0).length,
+              abstainVotes: votes.filter((v) => v.support === 2).length,
+              voted: new Set(votes.map((v) => v.proposal_id)).size,
+            };
+            return [normalizeAddress(addr), rec] as const;
+          } catch {
+            requested.current.delete(normalizeAddress(addr));
+            return null;
+          }
+        }),
+      ).then((entries) => {
+        // Stored even if the page moved on: the map is a cache by address.
+        setRecords((prev) => {
+          const next = new Map(prev);
+          entries.forEach((e) => e && next.set(e[0], e[1]));
+          return next;
+        });
       });
-    });
-    return () => {
-      cancelled = true;
-    };
+    }, RECORDS_DEBOUNCE_MS);
+    return () => clearTimeout(t);
   }, [key]);
 
   return records;
