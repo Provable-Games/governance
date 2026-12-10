@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# package-lock.json is the only lockfile (Vercel, CI and Docker install from it)
+bun.lock
+bun.lockb

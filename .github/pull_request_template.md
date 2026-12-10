@@ -35,15 +35,15 @@
 
 ```bash
 # example:
-# cd ui && bun run lint && bun run build
+# cd ui && npm run lint && npm run build
 ```
 
 ### Area-specific verification
 
 #### If `ui/**` changed
 
-- [ ] `cd ui && bun run build` (runs `tsc -b` + `vite build`)
-- [ ] `cd ui && bun run lint` (note: pre-existing lint errors exist on `main`; do not add new ones)
+- [ ] `cd ui && npm run build` (runs `tsc -b` + `vite build`)
+- [ ] `cd ui && npm run lint` (note: pre-existing lint errors exist on `main`; do not add new ones)
 - [ ] Manual smoke test completed for impacted routes/states
 - [ ] Visual evidence attached for UI changes (screenshots/GIF)
 - [ ] Wallet/transaction flows re-checked if contract calls changed
