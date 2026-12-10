@@ -165,6 +165,32 @@ export async function getProposalCanceled(proposalId: string) {
   }
 }
 
+/**
+ * Every vote on every proposal in one request, or null when the API predates
+ * the /votes endpoint (callers then fall back to per-proposal requests).
+ */
+export async function getAllVotes(): Promise<Vote[] | null> {
+  try {
+    return await fetchAPI<Vote[]>("/api/governance/votes");
+  } catch (err) {
+    if (isNotFound(err)) return null;
+    throw err;
+  }
+}
+
+/**
+ * Execution info for every executed proposal in one request, or null when
+ * the API predates the /executed endpoint.
+ */
+export async function getAllExecuted(): Promise<ProposalExecuted[] | null> {
+  try {
+    return await fetchAPI<ProposalExecuted[]>("/api/governance/executed");
+  } catch (err) {
+    if (isNotFound(err)) return null;
+    throw err;
+  }
+}
+
 export async function getVotesByVoter(voterAddress: string) {
   return fetchAPI<Vote[]>(`/api/governance/votes/address/${voterAddress}`);
 }

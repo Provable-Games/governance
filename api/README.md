@@ -149,6 +149,25 @@ Returns the total delegated voting power
 #### `GET /api/governance/votes/address/:address`
 Returns all votes cast by a specific address
 
+#### `GET /api/governance/votes`
+Returns every vote on every proposal, newest first, in the same row shape as
+`/proposals/:id/votes`. The UI tallies the proposal list and every delegate's
+voting record from this one response instead of one request per proposal or
+per delegate. Cached under the votes TTL.
+
+#### `GET /api/governance/executed`
+Returns execution info for every executed proposal, in the same row shape as
+`/proposals/:id/executed`. Cached under the proposals TTL.
+
+The UI falls back to the per-proposal endpoints when these return 404, so
+the UI and API can deploy in either order.
+
+## Compression
+
+Responses are gzip-compressed when the client sends `Accept-Encoding: gzip`
+(every browser does). The proposal list drops from about 54 KB to 19 KB and
+`/votes` from about 168 KB to 21 KB.
+
 ## Caching
 
 The API implements in-memory caching with configurable TTLs:

@@ -525,4 +525,81 @@ router.get('/proposals/:id/canceled', async (req, res, next) => {
   }
 });
 
+// GET /api/governance/votes
+// Every vote on every proposal (same row shape as /proposals/:id/votes).
+// Lets the UI tally all proposals and every delegate's record in one request
+// instead of one request per proposal or per voter.
+router.get('/votes', async (req, res, next) => {
+  try {
+    const cacheKey = 'votes:all';
+    const cached = getCached(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+
+    const result = await governancePool.query(`
+      SELECT
+        event_id,
+        proposal_id::TEXT,
+        voter::TEXT,
+        support,
+        weight::TEXT,
+        reason,
+        params
+      FROM votes
+      ORDER BY event_id DESC
+    `);
+
+    const rows = result.rows.map(row => ({
+      ...row,
+      params: row.params ? JSON.parse(row.params) : null,
+      weight_sortable: '0x' + BigInt(row.weight).toString(16).padStart(64, '0'),
+      proposal_id_hex: numericToHex(row.proposal_id),
+      voter_hex: numericToHex(row.voter),
+    }));
+
+    setCache(cacheKey, rows);
+    res.json(rows);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GET /api/governance/executed
+// Execution info for every executed proposal (same row shape as
+// /proposals/:id/executed), so the proposal list needs one request.
+router.get('/executed', async (req, res, next) => {
+  try {
+    const cacheKey = 'proposals:executed:all';
+    const cached = getCached(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+
+    const result = await governancePool.query(`
+      SELECT
+        pe.event_id,
+        pe.proposal_id::TEXT,
+        ek.transaction_hash,
+        ek.block_number,
+        b.time as block_time
+      FROM proposal_executed pe
+      INNER JOIN event_keys ek ON pe.event_id = ek.id
+      INNER JOIN blocks b ON ek.block_number = b.number
+      ORDER BY pe.event_id DESC
+    `);
+
+    const rows = result.rows.map(row => ({
+      ...row,
+      proposal_id_hex: numericToHex(row.proposal_id),
+      transaction_hash_hex: row.transaction_hash,
+    }));
+
+    setCache(cacheKey, rows);
+    res.json(rows);
+  } catch (error) {
+    next(error);
+  }
+});
+
 export default router;
