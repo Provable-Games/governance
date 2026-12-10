@@ -5,7 +5,6 @@ SCOPE BOUNDARY
 - Review only changes in `indexer/**` and `api/**`.
 - Do not raise findings for files outside this domain (`ui/**` and unrelated repo areas).
 - If a cross-domain concern is suspected, only mention it when it has a concrete, provable impact on changed `indexer/**` or `api/**` code.
-- If there are no actionable findings inside the scoped diff, say so explicitly.
 
 Focus on these 8 areas:
 
@@ -76,6 +75,5 @@ REVIEW DISCIPLINE
 - Report only actionable findings supported by concrete code evidence in the diff.
 - Prioritize correctness, data integrity, reorg safety, and operational reliability over style nits.
 - If uncertain, phrase as an assumption/question instead of a hard finding.
-- Output findings first, ordered by severity, with file references and the specific failure mode.
 
 In addition to the above, please pay particular attention to the Assumptions, Exceptions, and Work Arounds listed in the PR. Independently verify all assumptions listed and certify that any and all exceptions and work arounds cannot be addressed using simpler methods.

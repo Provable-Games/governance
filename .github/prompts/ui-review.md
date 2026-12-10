@@ -74,12 +74,10 @@ REVIEW DISCIPLINE
 
 - Report only actionable findings backed by concrete evidence in the diff.
 - Prioritize correctness, transaction safety, data integrity, and production UX over style nits.
-- Output findings first, ordered by severity, each with file reference and failure mode.
 - Keep reviews high-signal: include impact and trigger conditions for each finding (what breaks, when, and why).
 - For bug-risk findings, provide a minimal remediation direction (not full rewrites).
 - Favor depth over brevity for small targeted PRs; do not skip relevant risk checks for conciseness.
 - If uncertain, phrase as an assumption/question instead of a hard finding.
 - Ground Controller-specific findings in actual SDK/API behavior shown in code, not speculation.
-- If no actionable findings exist, state that explicitly and mention residual risks/testing gaps.
 
 In addition to the above, please pay particular attention to the Assumptions, Exceptions, and Work Arounds listed in the PR. Independently verify all assumptions listed and certify that any and all exceptions and work arounds cannot be addressed using simpler methods.
