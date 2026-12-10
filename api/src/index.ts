@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import dotenv from 'dotenv';
 import governanceRoutes from './routes/governance.js';
 
@@ -30,6 +31,8 @@ app.use(cors({
   origin: corsOrigins.includes('*') ? '*' : corsOrigins,
   credentials: true
 }));
+// gzip JSON responses: the proposal list and vote lists are mostly text.
+app.use(compression());
 app.use(express.json());
 
 // Health check

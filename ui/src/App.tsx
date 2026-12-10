@@ -1,10 +1,7 @@
+import { lazy } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
 import { Proposals } from "@/pages/Proposals";
-import { ProposalDetail } from "@/pages/ProposalDetail";
-import { Delegates } from "@/pages/Delegates";
-import { CreateProposal } from "@/pages/CreateProposal";
-import { Treasury } from "@/pages/Treasury";
 import { NotFound } from "@/pages/NotFound";
 import { WalletModalProvider } from "@/components/WalletModalProvider";
 import {
@@ -17,6 +14,14 @@ import {
 import { mainnet, type Chain } from "@starknet-react/chains";
 import { ControllerConnector } from "@cartridge/connector";
 import { Toaster } from "@/components/ui/toaster";
+
+// The proposal list is the landing page and ships in the main bundle; every
+// other page loads its own chunk on first visit (Layout shows a Suspense
+// fallback meanwhile).
+const ProposalDetail = lazy(() => import("@/pages/ProposalDetail").then((m) => ({ default: m.ProposalDetail })));
+const Delegates = lazy(() => import("@/pages/Delegates").then((m) => ({ default: m.Delegates })));
+const CreateProposal = lazy(() => import("@/pages/CreateProposal").then((m) => ({ default: m.CreateProposal })));
+const Treasury = lazy(() => import("@/pages/Treasury").then((m) => ({ default: m.Treasury })));
 
 const controllerConnector = new ControllerConnector({
   preset: "survivor-dao",

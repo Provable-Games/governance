@@ -47,7 +47,7 @@ export const delegateProfiles: DelegateProfile[] = [
     address:
       "0x026a83fedfbdc1030e1730a0dbf2d6df79ffd3c27daa0bbe101a499e5d8d6a07",
     name: "Distracteddev",
-    avatar: "/avatars/dd_avatar.png",
+    avatar: "/avatars/dd_avatar.webp",
     description: "Active governance participant",
   },
   {

@@ -1,7 +1,7 @@
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, Suspense, type ErrorInfo, type ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ErrorState } from "@/components/gov/States";
+import { ErrorState, LoadingRegion, Skeleton } from "@/components/gov/States";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 
@@ -40,6 +40,17 @@ class RouteErrorBoundary extends Component<
   }
 }
 
+/** Shown while a page's code chunk loads (first visit to that page only). */
+function PageFallback() {
+  return (
+    <LoadingRegion label="Loading page" className="space-y-4">
+      <Skeleton className="h-9 w-56" />
+      <Skeleton className="h-5 w-full max-w-md" />
+      <Skeleton className="h-48 w-full" />
+    </LoadingRegion>
+  );
+}
+
 export function Layout() {
   const location = useLocation();
   return (
@@ -55,7 +66,9 @@ export function Layout() {
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
           <div className="mx-auto w-full max-w-content px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
             <RouteErrorBoundary resetKey={location.pathname}>
-              <Outlet />
+              <Suspense fallback={<PageFallback />}>
+                <Outlet />
+              </Suspense>
             </RouteErrorBoundary>
           </div>
         </main>
