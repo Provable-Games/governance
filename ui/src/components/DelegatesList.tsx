@@ -37,7 +37,7 @@ export function DelegatesList({
   onDelegate,
   refetchTrigger,
 }: DelegatesListProps) {
-  const [delegates, setDelegates] = useState<any[]>([]);
+  const [delegates, setDelegates] = useState<db.TopDelegate[]>([]);
   const [loadingDelegates, setLoadingDelegates] = useState(true);
   const [delegateVotingStats, setDelegateVotingStats] = useState<
     Record<

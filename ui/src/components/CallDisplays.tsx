@@ -3,6 +3,46 @@ import { Coins, Code, ExternalLink } from "lucide-react";
 import { bigintToHex } from "@/lib/utils";
 import { mainnetTokens } from "@/lib/utils/mainnetTokens";
 import { getContractName } from "@/lib/contractMappings";
+import type { ProposalCall } from "@/lib/db";
+import type { BigNumberish, Call } from "starknet";
+
+/**
+ * A call as rendered by these helpers. Two shapes reach them:
+ * - an indexed proposal call from the API (`to_address` / `selector`), on the
+ *   proposal page;
+ * - a starknet.js `Call` drafted on the create page, whose `entrypoint`
+ *   already holds the hashed selector.
+ */
+export type DisplayCall =
+  | Pick<ProposalCall, "to_address" | "selector" | "calldata">
+  | Call;
+
+function getCallTarget(call: DisplayCall): string {
+  return "to_address" in call ? call.to_address : call.contractAddress;
+}
+
+function getCallSelector(call: DisplayCall): string {
+  return "selector" in call ? call.selector : call.entrypoint;
+}
+
+function isFelt(value: unknown): value is BigNumberish {
+  return (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "bigint"
+  );
+}
+
+/**
+ * The calldata as a flat list of felts. Indexed calls and calls built by the
+ * create form always are; a structured starknet.js RawArgs value is not
+ * decoded and yields undefined.
+ */
+function getCalldataFelts(call: DisplayCall): BigNumberish[] | undefined {
+  if (!Array.isArray(call.calldata)) return undefined;
+  const items: unknown[] = call.calldata;
+  return items.every(isFelt) ? items : undefined;
+}
 
 // Selector hashes for different call types
 const TRANSFER_SELECTOR =
@@ -68,8 +108,8 @@ export function formatTokenAmount(
 }
 
 // Detection functions
-export function isTransferCall(call: any) {
-  const selectorValue = call.selector || call.entrypoint;
+export function isTransferCall(call: DisplayCall) {
+  const selectorValue = getCallSelector(call);
   if (!selectorValue) return false;
   const selector = bigintToHex(selectorValue)
     .toLowerCase()
@@ -78,8 +118,8 @@ export function isTransferCall(call: any) {
   return selector === targetSelector;
 }
 
-export function isApprovalCall(call: any) {
-  const selectorValue = call.selector || call.entrypoint;
+export function isApprovalCall(call: DisplayCall) {
+  const selectorValue = getCallSelector(call);
   if (!selectorValue) return false;
   const selector = bigintToHex(selectorValue)
     .toLowerCase()
@@ -88,8 +128,8 @@ export function isApprovalCall(call: any) {
   return selector === targetSelector;
 }
 
-export function isEkuboMintCall(call: any) {
-  const selectorValue = call.selector || call.entrypoint;
+export function isEkuboMintCall(call: DisplayCall) {
+  const selectorValue = getCallSelector(call);
   if (!selectorValue) return false;
   const selector = bigintToHex(selectorValue)
     .toLowerCase()
@@ -101,8 +141,8 @@ export function isEkuboMintCall(call: any) {
   return selector === targetSelector;
 }
 
-export function isEkuboClearCall(call: any) {
-  const selectorValue = call.selector || call.entrypoint;
+export function isEkuboClearCall(call: DisplayCall) {
+  const selectorValue = getCallSelector(call);
   if (!selectorValue) return false;
   const selector = bigintToHex(selectorValue)
     .toLowerCase()
@@ -115,16 +155,17 @@ export function isEkuboClearCall(call: any) {
 }
 
 // Parsing functions
-export function parseTransferCall(call: any) {
+export function parseTransferCall(call: DisplayCall) {
   try {
-    if (!call.calldata || call.calldata.length < 3) return null;
+    const calldata = getCalldataFelts(call);
+    if (!calldata || calldata.length < 3) return null;
 
-    const recipient = bigintToHex(call.calldata[0]);
-    const amountLow = BigInt(call.calldata[1]);
-    const amountHigh = BigInt(call.calldata[2]);
+    const recipient = bigintToHex(calldata[0]);
+    const amountLow = BigInt(calldata[1]);
+    const amountHigh = BigInt(calldata[2]);
     const amount = amountLow + (amountHigh << 128n);
 
-    const tokenAddress = bigintToHex(call.to_address || call.contractAddress);
+    const tokenAddress = bigintToHex(getCallTarget(call));
     const tokenInfo = getTokenInfo(tokenAddress);
 
     return { recipient, amount, tokenInfo };
@@ -134,16 +175,17 @@ export function parseTransferCall(call: any) {
   }
 }
 
-export function parseApprovalCall(call: any) {
+export function parseApprovalCall(call: DisplayCall) {
   try {
-    if (!call.calldata || call.calldata.length < 3) return null;
+    const calldata = getCalldataFelts(call);
+    if (!calldata || calldata.length < 3) return null;
 
-    const spender = bigintToHex(call.calldata[0]);
-    const amountLow = BigInt(call.calldata[1]);
-    const amountHigh = BigInt(call.calldata[2]);
+    const spender = bigintToHex(calldata[0]);
+    const amountLow = BigInt(calldata[1]);
+    const amountHigh = BigInt(calldata[2]);
     const amount = amountLow + (amountHigh << 128n);
 
-    const tokenAddress = bigintToHex(call.to_address || call.contractAddress);
+    const tokenAddress = bigintToHex(getCallTarget(call));
     const tokenInfo = getTokenInfo(tokenAddress);
 
     const maxU256 = BigInt("0xffffffffffffffffffffffffffffffff");
@@ -156,20 +198,21 @@ export function parseApprovalCall(call: any) {
   }
 }
 
-export function parseEkuboMintCall(call: any) {
+export function parseEkuboMintCall(call: DisplayCall) {
   try {
-    if (!call.calldata || call.calldata.length < 10) return null;
+    const calldata = getCalldataFelts(call);
+    if (!calldata || calldata.length < 10) return null;
 
-    const token0Address = bigintToHex(call.calldata[0]);
-    const token1Address = bigintToHex(call.calldata[1]);
-    const fee = String(call.calldata[2]);
-    const tickSpacing = String(call.calldata[3]);
-    const extensionHex = bigintToHex(call.calldata[4]);
-    const lowerMagHex = bigintToHex(call.calldata[5]);
-    const lowerSign = String(call.calldata[6]);
-    const upperMagHex = bigintToHex(call.calldata[7]);
-    const upperSign = String(call.calldata[8]);
-    const minLiquidity = String(call.calldata[9]);
+    const token0Address = bigintToHex(calldata[0]);
+    const token1Address = bigintToHex(calldata[1]);
+    const fee = String(calldata[2]);
+    const tickSpacing = String(calldata[3]);
+    const extensionHex = bigintToHex(calldata[4]);
+    const lowerMagHex = bigintToHex(calldata[5]);
+    const lowerSign = String(calldata[6]);
+    const upperMagHex = bigintToHex(calldata[7]);
+    const upperSign = String(calldata[8]);
+    const minLiquidity = String(calldata[9]);
 
     const token0Info = getTokenInfo(token0Address);
     const token1Info = getTokenInfo(token1Address);
@@ -213,11 +256,12 @@ export function parseEkuboMintCall(call: any) {
   }
 }
 
-export function parseEkuboClearCall(call: any) {
+export function parseEkuboClearCall(call: DisplayCall) {
   try {
-    if (!call.calldata || call.calldata.length < 1) return null;
+    const calldata = getCalldataFelts(call);
+    if (!calldata || calldata.length < 1) return null;
 
-    const tokenAddress = bigintToHex(call.calldata[0]);
+    const tokenAddress = bigintToHex(calldata[0]);
     const tokenInfo = getTokenInfo(tokenAddress);
 
     return {
@@ -230,7 +274,7 @@ export function parseEkuboClearCall(call: any) {
 }
 
 // Render functions
-export function renderTransferCall(call: any, index: number) {
+export function renderTransferCall(call: DisplayCall, index: number) {
   const transferData = parseTransferCall(call);
   if (!transferData) return null;
 
@@ -241,8 +285,9 @@ export function renderTransferCall(call: any, index: number) {
     tokenInfo.decimals === 6 ? 6 : 2,
   );
 
-  const contractAddress = call.to_address || call.contractAddress;
-  const selector = call.selector || call.entrypoint;
+  const contractAddress = getCallTarget(call);
+  const selector = getCallSelector(call);
+  const rawCalldata = getCalldataFelts(call);
 
   return (
     <div key={index} className="space-y-3">
@@ -422,8 +467,8 @@ export function renderTransferCall(call: any, index: number) {
               Raw Calldata:
             </span>
             <div className="font-mono p-2 bg-[rgba(0,0,0,0.5)] border border-[rgb(8,62,34)] rounded text-gray-400 break-all mt-1">
-              {Array.isArray(call.calldata)
-                ? call.calldata.map((data: any) => bigintToHex(data)).join(", ")
+              {rawCalldata
+                ? rawCalldata.map((data) => bigintToHex(data)).join(", ")
                 : String(call.calldata || "")}
             </div>
           </div>
@@ -433,7 +478,7 @@ export function renderTransferCall(call: any, index: number) {
   );
 }
 
-export function renderApprovalCall(call: any, index: number) {
+export function renderApprovalCall(call: DisplayCall, index: number) {
   const approvalData = parseApprovalCall(call);
   if (!approvalData) return null;
 
@@ -446,8 +491,9 @@ export function renderApprovalCall(call: any, index: number) {
         tokenInfo.decimals === 6 ? 6 : 2,
       );
 
-  const contractAddress = call.to_address || call.contractAddress;
-  const selector = call.selector || call.entrypoint;
+  const contractAddress = getCallTarget(call);
+  const selector = getCallSelector(call);
+  const rawCalldata = getCalldataFelts(call);
 
   return (
     <div key={index} className="space-y-3">
@@ -634,8 +680,8 @@ export function renderApprovalCall(call: any, index: number) {
               Raw Calldata:
             </span>
             <div className="font-mono p-2 bg-[rgba(0,0,0,0.5)] border border-[rgb(8,62,34)] rounded text-gray-400 break-all mt-1">
-              {Array.isArray(call.calldata)
-                ? call.calldata.map((data: any) => bigintToHex(data)).join(", ")
+              {rawCalldata
+                ? rawCalldata.map((data) => bigintToHex(data)).join(", ")
                 : String(call.calldata || "")}
             </div>
           </div>
@@ -645,12 +691,13 @@ export function renderApprovalCall(call: any, index: number) {
   );
 }
 
-export function renderEkuboMintCall(call: any, index: number) {
+export function renderEkuboMintCall(call: DisplayCall, index: number) {
   const ekuboMintData = parseEkuboMintCall(call);
   if (!ekuboMintData) return null;
 
-  const contractAddress = call.to_address || call.contractAddress;
-  const selector = call.selector || call.entrypoint;
+  const contractAddress = getCallTarget(call);
+  const selector = getCallSelector(call);
+  const rawCalldata = getCalldataFelts(call);
 
   return (
     <div key={index} className="space-y-3">
@@ -916,8 +963,8 @@ export function renderEkuboMintCall(call: any, index: number) {
               Raw Calldata:
             </span>
             <div className="font-mono p-2 bg-[rgba(0,0,0,0.5)] border border-[rgb(8,62,34)] rounded text-gray-400 break-all mt-1">
-              {Array.isArray(call.calldata)
-                ? call.calldata.map((data: any) => bigintToHex(data)).join(", ")
+              {rawCalldata
+                ? rawCalldata.map((data) => bigintToHex(data)).join(", ")
                 : String(call.calldata || "")}
             </div>
           </div>
@@ -927,12 +974,13 @@ export function renderEkuboMintCall(call: any, index: number) {
   );
 }
 
-export function renderEkuboClearCall(call: any, index: number) {
+export function renderEkuboClearCall(call: DisplayCall, index: number) {
   const ekuboClearData = parseEkuboClearCall(call);
   if (!ekuboClearData) return null;
 
-  const contractAddress = call.to_address || call.contractAddress;
-  const selector = call.selector || call.entrypoint;
+  const contractAddress = getCallTarget(call);
+  const selector = getCallSelector(call);
+  const rawCalldata = getCalldataFelts(call);
 
   return (
     <div key={index} className="space-y-3">
@@ -1076,8 +1124,8 @@ export function renderEkuboClearCall(call: any, index: number) {
               Raw Calldata:
             </span>
             <div className="font-mono p-2 bg-[rgba(0,0,0,0.5)] border border-[rgb(8,62,34)] rounded text-gray-400 break-all mt-1">
-              {Array.isArray(call.calldata)
-                ? call.calldata.map((data: any) => bigintToHex(data)).join(", ")
+              {rawCalldata
+                ? rawCalldata.map((data) => bigintToHex(data)).join(", ")
                 : String(call.calldata || "")}
             </div>
           </div>
@@ -1087,9 +1135,9 @@ export function renderEkuboClearCall(call: any, index: number) {
   );
 }
 
-export function renderGenericCall(call: any, index: number) {
-  const contractAddress = call.to_address || call.contractAddress;
-  const selector = call.selector || call.entrypoint;
+export function renderGenericCall(call: DisplayCall, index: number) {
+  const contractAddress = getCallTarget(call);
+  const selector = getCallSelector(call);
 
   return (
     <div
@@ -1146,13 +1194,11 @@ export function renderGenericCall(call: any, index: number) {
         </div>
       </div>
 
-      {call.calldata && call.calldata.length > 0 && (
+      {Array.isArray(call.calldata) && call.calldata.length > 0 && (
         <div className="text-sm">
           <span className="text-muted-foreground">Calldata:</span>
           <div className="font-mono mt-1 p-2 bg-muted rounded text-xs break-all">
-            {Array.isArray(call.calldata)
-              ? call.calldata.join(", ")
-              : String(call.calldata || "")}
+            {call.calldata.join(", ")}
           </div>
         </div>
       )}

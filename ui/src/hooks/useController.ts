@@ -41,8 +41,9 @@ export const useControllerUsername = () => {
       console.error("Failed to fetch username:", error);
       setUsername(undefined);
     }
-  }, [controllerConnector, address]);
+  }, [controllerConnector]);
 
+  // Re-fetch when the connected address changes, even if the connector is the same.
   useEffect(() => {
     getUsername();
   }, [getUsername, address]);

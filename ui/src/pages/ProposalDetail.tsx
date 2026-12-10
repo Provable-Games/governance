@@ -10,6 +10,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useToken } from "@/hooks/useToken";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import { useConfetti } from "@/hooks/useConfetti";
 import { useGetUsernames } from "@/hooks/useGetUsernames";
 import { hash, type Call, Contract } from "starknet";
@@ -64,15 +65,18 @@ export function ProposalDetail() {
   const { provider } = useProvider();
   const { castVote, queueProposal, executeProposal } = useGovernor();
   const { getPastVotes, getPastTotalSupply } = useToken();
+  // useToken returns new functions every render; read them through a ref so
+  // the fetch effects below only re-run when their data inputs change.
+  const tokenReads = useLatestRef({ getPastVotes, getPastTotalSupply });
   const { fireConfetti } = useConfetti();
   const { toast } = useToast();
   const [selectedVote, setSelectedVote] = useState<VoteType | null>(null);
   const [isVoting, setIsVoting] = useState(false);
   const [isQueueing, setIsQueueing] = useState(false);
   const [isExecuting, setIsExecuting] = useState(false);
-  const [proposal, setProposal] = useState<any>(null);
-  const [calls, setCalls] = useState<any[]>([]);
-  const [votes, setVotes] = useState<any[]>([]);
+  const [proposal, setProposal] = useState<db.Proposal | null>(null);
+  const [calls, setCalls] = useState<db.ProposalCall[]>([]);
+  const [votes, setVotes] = useState<db.Vote[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [votingPowerAtSnapshot, setVotingPowerAtSnapshot] =
@@ -81,8 +85,10 @@ export function ProposalDetail() {
   const [userVote, setUserVote] = useState<VoteType | null>(null);
   const [totalSupplyAtSnapshot, setTotalSupplyAtSnapshot] =
     useState<bigint>(0n);
-  const [queuedData, setQueuedData] = useState<any>(null);
-  const [executedData, setExecutedData] = useState<any>(null);
+  const [queuedData, setQueuedData] =
+    useState<db.ProposalQueued | null>(null);
+  const [executedData, setExecutedData] =
+    useState<db.ProposalExecuted | null>(null);
   const [showAllVoters, setShowAllVoters] = useState(false);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
@@ -131,7 +137,10 @@ export function ProposalDetail() {
         if (proposalData) {
           try {
             const voteStart = proposalData.vote_start;
-            const totalSupplyStr = await getPastTotalSupply(voteStart, false); // Get raw value
+            const totalSupplyStr = await tokenReads.current.getPastTotalSupply(
+              voteStart,
+              false,
+            ); // Get raw value
             setTotalSupplyAtSnapshot(BigInt(totalSupplyStr));
           } catch (err) {
             console.error("Failed to fetch total supply at snapshot:", err);
@@ -141,7 +150,7 @@ export function ProposalDetail() {
         // Check if user has already voted
         if (address && votesData) {
           const userVoteData = votesData.find(
-            (v: any) => v.voter_hex.toLowerCase() === address.toLowerCase(),
+            (v) => v.voter_hex.toLowerCase() === address.toLowerCase(),
           );
           if (userVoteData) {
             setHasVoted(true);
@@ -157,7 +166,7 @@ export function ProposalDetail() {
     }
 
     fetchProposalData();
-  }, [id, address]); // Removed getPastTotalSupply from dependencies
+  }, [id, address, tokenReads]);
 
   // Fetch user's voting power at snapshot when connected
   useEffect(() => {
@@ -170,7 +179,11 @@ export function ProposalDetail() {
       try {
         // Get voting power at the time the proposal was created (vote_start)
         const voteStart = proposal.vote_start;
-        const powerAtSnapshot = await getPastVotes(address, voteStart, true);
+        const powerAtSnapshot = await tokenReads.current.getPastVotes(
+          address,
+          voteStart,
+          true,
+        );
         setVotingPowerAtSnapshot(powerAtSnapshot);
       } catch (err) {
         console.error("Failed to get voting power at snapshot:", err);
@@ -179,7 +192,7 @@ export function ProposalDetail() {
     }
 
     fetchVotingPower();
-  }, [isConnected, address, proposal]);
+  }, [isConnected, address, proposal, tokenReads]);
 
   if (loading) {
     return (
@@ -375,7 +388,7 @@ export function ProposalDetail() {
         return {
           contractAddress: bigintToHex(call.to_address),
           entrypoint: selectorHex, // Pass selector as entrypoint for now
-          calldata: call.calldata.map((data: any) => bigintToHex(data)),
+          calldata: call.calldata.map((data) => bigintToHex(data)),
         };
       });
 
@@ -437,7 +450,7 @@ export function ProposalDetail() {
         return {
           contractAddress: bigintToHex(call.to_address),
           entrypoint: selectorHex, // Pass selector as entrypoint for now
-          calldata: call.calldata.map((data: any) => bigintToHex(data)),
+          calldata: call.calldata.map((data) => bigintToHex(data)),
         };
       });
 
@@ -484,7 +497,8 @@ export function ProposalDetail() {
     }
   };
 
-  const getVoteTypeLabel = (voteType: VoteType) => {
+  // Takes a raw `support` value from the indexer; anything outside VoteType is "Unknown".
+  const getVoteTypeLabel = (voteType: number) => {
     switch (voteType) {
       case VoteType.For:
         return "For";

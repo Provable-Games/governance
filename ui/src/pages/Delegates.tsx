@@ -8,6 +8,7 @@ import { WalletModal } from "@/components/WalletModal";
 import { useConfetti } from "@/hooks/useConfetti";
 import { DelegatesList } from "@/components/DelegatesList";
 import { useGetUsernames } from "@/hooks/useGetUsernames";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import { getDelegateProfile } from "@/lib/delegateProfiles";
 
 export function Delegates() {
@@ -31,13 +32,6 @@ export function Delegates() {
 
   const { usernames } = useGetUsernames(delegateAddresses);
 
-  // Fetch user's voting power and delegation info when connected
-  useEffect(() => {
-    if (isConnected && address) {
-      fetchUserInfo();
-    }
-  }, [isConnected, address]);
-
   const fetchUserInfo = async () => {
     if (!address) return;
 
@@ -58,6 +52,17 @@ export function Delegates() {
       setIsLoading(false);
     }
   };
+
+  // fetchUserInfo is re-created every render (so are the useToken helpers it
+  // calls); go through a ref so the effect only re-runs on connection changes.
+  const fetchUserInfoRef = useLatestRef(fetchUserInfo);
+
+  // Fetch user's voting power and delegation info when connected
+  useEffect(() => {
+    if (isConnected && address) {
+      fetchUserInfoRef.current();
+    }
+  }, [isConnected, address, fetchUserInfoRef]);
 
   const handleDelegate = async (delegatee: string) => {
     if (!isConnected) {
