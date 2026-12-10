@@ -13,7 +13,8 @@ export const VoteType = {
 
 export type VoteType = (typeof VoteType)[keyof typeof VoteType];
 
-// Proposal states as const object
+// Proposal states, in the deployed governor's enum order (seven variants,
+// no Expired): state() returns the variant index. See lib/governor.ts.
 export const ProposalState = {
   Pending: 0,
   Active: 1,
@@ -21,8 +22,7 @@ export const ProposalState = {
   Defeated: 3,
   Succeeded: 4,
   Queued: 5,
-  Expired: 6,
-  Executed: 7,
+  Executed: 6,
 } as const;
 
 export type ProposalState = (typeof ProposalState)[keyof typeof ProposalState];

@@ -90,7 +90,8 @@ export const TREASURY_TOKENS: {
   },
 ];
 
-// Governance parameters
+// Governance parameters: fallback text only. The UI reads the live values
+// from the governor (lib/governor.ts readGovernanceParams).
 export const GOVERNANCE_PARAMS = {
   PROPOSAL_THRESHOLD: "50,000 tokens",
   VOTING_DELAY: "1 hour",
