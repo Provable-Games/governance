@@ -170,7 +170,7 @@ export function Header() {
       <div className="mx-auto flex h-16 max-w-content items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-6 lg:gap-10">
           <Link to="/" className="shrink-0 rounded-md" aria-label="Survivor DAO, proposals">
-            <img src="/logo.png" alt="" className="h-10 w-auto" />
+            <img src="/logo.svg" alt="" width={321} height={48} className="h-8 w-auto sm:h-10" />
           </Link>
           <nav aria-label="Main" className="hidden md:block">
             <ul className="flex items-center gap-1">
