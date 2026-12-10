@@ -44,6 +44,8 @@ export function Proposals() {
   const counts = {
     all: list.length,
     live: live.length,
+    // Pending proposals are live but not yet votable (cast_vote would revert).
+    open: list.filter((p) => p.status.kind === "active").length,
     passed: list.filter(FILTERS.passed).length,
     defeated: list.filter(FILTERS.defeated).length,
   };
@@ -87,9 +89,9 @@ export function Proposals() {
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
           label="Open for voting"
-          value={counts.live}
-          tone={counts.live > 0 ? "for" : "default"}
-          sub={counts.live > 0 ? "Vote below" : "No live votes"}
+          value={counts.open}
+          tone={counts.open > 0 ? "for" : "default"}
+          sub={counts.open > 0 ? "Vote below" : "No live votes"}
           loading={loading}
         />
         <StatTile label="Passed" value={counts.passed} sub={`of ${counts.all} proposals`} loading={loading} />

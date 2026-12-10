@@ -47,9 +47,10 @@ function buildSteps(p: ProposalSummary, now: number): Step[] {
   }
 
   const eta = p.chain?.eta ? new Date(p.chain.eta * 1000) : undefined;
+  // No `at`: the API doesn't return when it was queued, and the ETA is the
+  // timelock's end, not the queue time. The ETA stays in the note.
   steps.push({
     label: "Queued",
-    at: eta,
     note: eta ? `Executable ${formatRelative(eta, now)}` : undefined,
     state:
       k === "queued" ? (!eta || eta.getTime() > now ? "current" : "done") : k === "executed" ? "done" : k === "succeeded" ? "current" : "upcoming",
