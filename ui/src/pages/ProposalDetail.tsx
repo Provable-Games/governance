@@ -29,6 +29,7 @@ import { SUPPORT_LABEL, type Support } from "@/lib/proposals";
 import { readProposalState, type ChainState } from "@/lib/governor";
 import { UNEXECUTABLE_PROPOSALS } from "@/lib/constants";
 import type { ProposalDetailData } from "@/hooks/useProposals";
+import { bigintToHex, cn } from "@/lib/utils";
 
 /**
  * Delays between reloads after a confirmed transaction, until the indexer
@@ -46,7 +47,6 @@ function isSettled(a: Awaiting, data: ProposalDetailData): boolean {
   if (a.what === "queue") return data.chain.state === "Queued" || data.chain.state === "Executed";
   return !!data.executed;
 }
-import { bigintToHex, cn } from "@/lib/utils";
 
 function DetailSkeleton() {
   return (
