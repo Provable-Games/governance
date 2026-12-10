@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { addAddressPadding } from "starknet";
+import { useLatestRef } from "./useLatestRef";
 
 export interface TokenPrices {
   [address: string]: number | undefined;
@@ -65,6 +66,11 @@ export const useEkuboPrices = ({
   const decimalsKey = JSON.stringify(
     [...tokens].sort().map((t) => decimals[t] ?? 18)
   );
+  // Callers may pass new arrays/objects with the same content on every
+  // render; the fetch effect is keyed on tokensKey/decimalsKey and reads the
+  // current values through these refs.
+  const tokensRef = useLatestRef(tokens);
+  const decimalsRef = useLatestRef(decimals);
 
   // Safe check if a token is available (has price, not loading, no error)
   const isTokenAvailable = useCallback(
@@ -122,6 +128,9 @@ export const useEkuboPrices = ({
   );
 
   useEffect(() => {
+    const tokens = tokensRef.current;
+    const decimals = decimalsRef.current;
+
     // Skip if no tokens
     if (!tokens || tokens.length === 0) {
       setIsLoading(false);
@@ -241,9 +250,7 @@ export const useEkuboPrices = ({
     };
 
     fetchPrices();
-    // decimals is captured through decimalsKey; tokens through tokensKey.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokensKey, decimalsKey, timeoutMs, refreshKey]);
+  }, [tokensKey, decimalsKey, timeoutMs, refreshKey, tokensRef, decimalsRef]);
 
   return {
     prices,
