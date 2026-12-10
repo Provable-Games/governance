@@ -41,9 +41,6 @@ Review priorities:
 - Identify missing validation for changed behavior.
 - Call out where a workflow change should include a probe/verification run but does not.
 
-Output requirements:
+Review discipline:
 
 - Focus on substantive issues only.
-- Be concrete: include exact file and line references where possible.
-- For each issue, explain impact and provide a practical fix.
-- If no actionable issues exist, explicitly say so.
