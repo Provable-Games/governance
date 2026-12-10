@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as db from "@/lib/db";
 import { HIDDEN_PROPOSAL_IDS } from "@/lib/constants";
 import {
@@ -12,12 +12,62 @@ import {
 } from "@/lib/governor";
 import { buildSummary, type ProposalSummary } from "@/lib/proposals";
 
+/** Next time (ms) a governor state changes by itself: voting opens or closes. */
+function nextBoundary(list: ProposalSummary[]): number | null {
+  let next: number | null = null;
+  for (const p of list) {
+    const k = p.status.kind;
+    const t = k === "pending" ? p.voteStart * 1000 : k === "active" ? p.voteEnd * 1000 : null;
+    if (t !== null && (next === null || t < next)) next = t;
+  }
+  return next;
+}
+
+const BOUNDARY_SLACK_MS = 5_000;
+const MAX_OVERDUE_MS = 60 * 60_000;
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+const FOCUS_STALE_MS = 30_000;
+
+/**
+ * Keeps on-chain state current while a page stays open: reloads just after
+ * the next voting boundary and when the tab becomes visible again.
+ *
+ * The governor compares against the block timestamp, so the state can lag the
+ * wall clock by a block. While the boundary is overdue the delay doubles
+ * (5 s, 10 s, 20 s ...) and gives up after an hour.
+ */
+function useRevalidate(summaries: ProposalSummary[] | null, reload: () => void) {
+  const loadedAt = useRef(0);
+  useEffect(() => {
+    if (!summaries) return;
+    loadedAt.current = Date.now();
+    const boundary = nextBoundary(summaries);
+    if (boundary === null) return;
+    const now = Date.now();
+    const overdue = now - boundary;
+    if (overdue > MAX_OVERDUE_MS) return;
+    const delay = Math.min(Math.max(boundary - now, 0) + Math.max(BOUNDARY_SLACK_MS, overdue), MAX_TIMEOUT_MS);
+    const t = setTimeout(reload, delay);
+    return () => clearTimeout(t);
+  }, [summaries, reload]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - loadedAt.current > FOCUS_STALE_MS) {
+        reload();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [reload]);
+}
+
 /**
  * All visible proposals, newest first, with on-chain state.
  *
  * Requests: 1 list + 1 votes call per proposal (API) + one RPC batch for
- * every proposal's state/timing/quorum + an executed lookup only for
- * proposals the chain reports as Executed.
+ * every proposal's state/timing/quorum + an executed lookup for proposals
+ * the chain reports as Executed or whose state couldn't be read.
  */
 export function useProposalList() {
   const [proposals, setProposals] = useState<ProposalSummary[] | null>(null);
@@ -43,9 +93,9 @@ export function useProposalList() {
 
         const executed = await Promise.all(
           ids.map((id) => {
-            const state = chain?.get(id)?.state;
-            // Without chain data we cannot tell, so ask the API.
-            return !chain || state === "Executed"
+            const state = chain?.get(id)?.state ?? null;
+            // Without a chain state we cannot tell, so ask the indexer.
+            return state === null || state === "Executed"
               ? db.getProposalExecuted(id)
               : Promise.resolve(null);
           }),
@@ -55,7 +105,8 @@ export function useProposalList() {
         const summaries = list
           .map((p, i) => buildSummary(p, votesById[i], chain?.get(p.proposal_id), executed[i]))
           .sort((a, b) => b.voteStart - a.voteStart);
-        setChainUnavailable(ids.length > 0 && (!chain || [...chain.values()].every((c) => c.state === null)));
+        // Warn whenever any displayed status is estimated rather than read from the governor.
+        setChainUnavailable(summaries.some((s) => !s.status.fromChain));
         setProposals(summaries);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err : new Error(String(err)));
@@ -68,6 +119,7 @@ export function useProposalList() {
   }, [attempt]);
 
   const reload = useCallback(() => setAttempt((a) => a + 1), []);
+  useRevalidate(proposals, reload);
 
   return {
     proposals,
@@ -107,7 +159,7 @@ export function useProposalDetail(id: string | undefined) {
           setNotFound(true);
           return;
         }
-        const [proposal, calls, votes, executed, chain] = await Promise.all([
+        const [proposal, calls, votes, executed, chainRead] = await Promise.all([
           db.getProposalById(id),
           db.getProposalCalls(id),
           db.getVotesForProposal(id),
@@ -122,6 +174,14 @@ export function useProposalDetail(id: string | undefined) {
             }),
           ),
         ]);
+        let chain = chainRead;
+        // A queued proposal always has an ETA on-chain; if that one read
+        // failed, use the indexed ProposalQueued ETA rather than none.
+        if (chain.state === "Queued" && !chain.eta) {
+          const queued = await db.getProposalQueued(id);
+          const eta = Number(queued?.eta_seconds);
+          if (eta > 0) chain = { ...chain, eta };
+        }
         if (cancelled) return;
         const sortedVotes = [...votes].sort((a, b) =>
           BigInt(b.weight) > BigInt(a.weight) ? 1 : BigInt(b.weight) < BigInt(a.weight) ? -1 : 0,
@@ -147,6 +207,8 @@ export function useProposalDetail(id: string | undefined) {
   }, [id, attempt]);
 
   const reload = useCallback(() => setAttempt((a) => a + 1), []);
+  const summaries = useMemo(() => (data ? [data.summary] : null), [data]);
+  useRevalidate(summaries, reload);
 
   return {
     data,
@@ -157,35 +219,41 @@ export function useProposalDetail(id: string | undefined) {
   };
 }
 
-/** The connected account's vote status and voting power for a proposal. */
+/**
+ * The connected account's vote status and voting power for a proposal.
+ * Results are tied to the (proposal, account, snapshot) they were read for:
+ * after a wallet switch nothing from the previous account is returned.
+ */
 export function useVoterData(
   id: string | undefined,
   account: string | undefined,
   snapshot: number | null | undefined,
   refreshKey: number = 0,
 ) {
-  const [voter, setVoter] = useState<VoterChainData | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const identity = id && account && snapshot ? `${id}|${account}|${snapshot}` : null;
+  const [result, setResult] = useState<{
+    identity: string;
+    voter: VoterChainData | null;
+    error: boolean;
+  } | null>(null);
 
   useEffect(() => {
-    if (!id || !account || !snapshot) {
-      setVoter(null);
-      return;
-    }
+    if (!identity || !id || !account || !snapshot) return;
     let cancelled = false;
-    setLoading(true);
-    setError(false);
     readVoterData(id, account, snapshot)
-      .then((v) => !cancelled && setVoter(v))
-      .catch(() => !cancelled && setError(true))
-      .finally(() => !cancelled && setLoading(false));
+      .then((voter) => !cancelled && setResult({ identity, voter, error: false }))
+      .catch(() => !cancelled && setResult({ identity, voter: null, error: true }));
     return () => {
       cancelled = true;
     };
-  }, [id, account, snapshot, refreshKey]);
+  }, [identity, id, account, snapshot, refreshKey]);
 
-  return { voter, loading, error };
+  const current = identity !== null && result?.identity === identity ? result : null;
+  return {
+    voter: current?.voter ?? null,
+    loading: identity !== null && current === null,
+    error: current?.error ?? false,
+  };
 }
 
 /** Governance settings from the governor contract (null until loaded). */

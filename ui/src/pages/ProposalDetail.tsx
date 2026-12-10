@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -26,6 +26,26 @@ import { describeCall, groupCalls } from "@/lib/calls";
 import { descriptionHash, toGovernorCalls } from "@/lib/execution";
 import { formatDateTime, formatDuration, formatVotes, sameAddress, shortHex } from "@/lib/format";
 import { SUPPORT_LABEL, type Support } from "@/lib/proposals";
+import { readProposalState, type ChainState } from "@/lib/governor";
+import { UNEXECUTABLE_PROPOSALS } from "@/lib/constants";
+import type { ProposalDetailData } from "@/hooks/useProposals";
+
+/**
+ * Delays between reloads after a confirmed transaction, until the indexer
+ * shows its effect. The API caches votes for up to 60 s, so a single reload
+ * a few seconds later can come back unchanged.
+ */
+const REFRESH_DELAYS_MS = [4_000, 8_000, 15_000, 30_000, 45_000, 60_000, 90_000];
+
+type Awaiting = { id: string; what: "vote" | "queue" | "execute"; voter?: string; tries: number };
+
+function isSettled(a: Awaiting, data: ProposalDetailData): boolean {
+  if (a.what === "vote") {
+    return data.votes.some((v) => sameAddress(v.voter_hex || bigintToHex(v.voter), a.voter));
+  }
+  if (a.what === "queue") return data.chain.state === "Queued" || data.chain.state === "Executed";
+  return !!data.executed;
+}
 import { bigintToHex, cn } from "@/lib/utils";
 
 function DetailSkeleton() {
@@ -100,6 +120,37 @@ export function ProposalDetail() {
   const [voterKey, setVoterKey] = useState(0);
   const actionRef = useRef<HTMLDivElement>(null);
   const [actionVisible, setActionVisible] = useState(true);
+  const [awaiting, setAwaiting] = useState<Awaiting | null>(null);
+
+  // After a confirmed transaction, keep reloading with backoff until the
+  // indexed data shows it (or we run out of attempts). Leaving the proposal
+  // drops the pending refresh.
+  const settled = !!awaiting && !!data && awaiting.id === id && isSettled(awaiting, data);
+  useEffect(() => {
+    if (!awaiting) return;
+    if (awaiting.id !== id || settled || awaiting.tries >= REFRESH_DELAYS_MS.length) {
+      setAwaiting(null);
+      return;
+    }
+    const t = setTimeout(() => {
+      reload();
+      setAwaiting((a) => a && { ...a, tries: a.tries + 1 });
+    }, REFRESH_DELAYS_MS[awaiting.tries]);
+    return () => clearTimeout(t);
+  }, [awaiting, settled, id, reload]);
+
+  // Re-check the governor right before asking for a signature: the page may
+  // have been open across a state change made elsewhere.
+  const ensureState = useCallback(
+    async (proposalId: string, expected: ChainState) => {
+      const state = await readProposalState(proposalId).catch(() => null);
+      if (state && state !== expected) {
+        reload();
+        throw new Error(`This proposal is now ${state}, so that action isn't available. The page has been updated.`);
+      }
+    },
+    [reload],
+  );
 
   const summary = data?.summary;
   const { voter, loading: voterLoading, error: voterError } = useVoterData(
@@ -161,6 +212,7 @@ export function ProposalDetail() {
     : null;
 
   const handleVote = async (support: Support) => {
+    await ensureState(p.id, "Active");
     const tx = await castVote(p.id, support);
     fireConfetti();
     toast({
@@ -168,23 +220,25 @@ export function ProposalDetail() {
       description: tx ? `Transaction ${shortHex(tx, 6, 6)}` : undefined,
     });
     setVoterKey((k) => k + 1);
-    // The indexer needs a few seconds to record the vote.
-    setTimeout(reload, 8000);
+    // The indexer needs a few seconds (and the API cache up to a minute).
+    setAwaiting({ id: p.id, what: "vote", voter: address, tries: 0 });
     return tx;
   };
 
   const handleQueue = async () => {
+    await ensureState(p.id, "Succeeded");
     const tx = await queueProposal(toGovernorCalls(data.calls), descriptionHash(data.description));
     toast({ title: "Proposal queued", description: tx ? `Transaction ${shortHex(tx, 6, 6)}` : undefined });
-    setTimeout(reload, 8000);
+    setAwaiting({ id: p.id, what: "queue", tries: 0 });
     return tx;
   };
 
   const handleExecute = async () => {
+    await ensureState(p.id, "Queued");
     const tx = await executeProposal(toGovernorCalls(data.calls), descriptionHash(data.description));
     fireConfetti();
     toast({ title: "Proposal executed", description: tx ? `Transaction ${shortHex(tx, 6, 6)}` : undefined });
-    setTimeout(reload, 8000);
+    setAwaiting({ id: p.id, what: "execute", tries: 0 });
     return tx;
   };
 
@@ -195,7 +249,9 @@ export function ProposalDetail() {
         title="Results"
         description={
           p.status.kind === "active"
-            ? `Closes in ${formatDuration(p.voteEnd * 1000 - now)}`
+            ? now >= p.voteEnd * 1000
+              ? "Voting closed. Updating…"
+              : `Closes in ${formatDuration(p.voteEnd * 1000 - now)}`
             : p.status.kind === "pending"
               ? "Voting hasn't opened yet"
               : `Voting closed ${formatDateTime(new Date(p.voteEnd * 1000))}`
@@ -214,6 +270,7 @@ export function ProposalDetail() {
       proposal={p}
       now={now}
       isConnected={!!isConnected && !!address}
+      account={address}
       onConnect={openWalletModal}
       voter={voterState}
       voterLoading={voterLoading}
@@ -232,7 +289,10 @@ export function ProposalDetail() {
   );
 
   const showVoteBar =
-    p.status.kind === "active" && !actionVisible && !(voterState?.hasVoted ?? false);
+    p.status.kind === "active" &&
+    now < p.voteEnd * 1000 &&
+    !actionVisible &&
+    !(voterState?.hasVoted ?? false);
 
   return (
     <div className={cn("space-y-6", showVoteBar && "pb-20 lg:pb-0")}>
@@ -298,8 +358,10 @@ export function ProposalDetail() {
             {p.invalidCalldata && (
               <p className="mb-4 flex gap-2 rounded-md border border-warn/40 bg-warn/[0.08] p-3 text-body-sm text-fg">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
-                This proposal's calldata is invalid, so it can't be queued or executed. The vote result
-                stands as a record only.
+                <span>
+                  {UNEXECUTABLE_PROPOSALS[p.id]} Queueing alone would succeed on-chain, but this site
+                  doesn't offer queue or execute for it. The vote result stands as a record.
+                </span>
               </p>
             )}
             {data.calls.length === 0 ? (

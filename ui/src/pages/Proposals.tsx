@@ -114,7 +114,7 @@ export function Proposals() {
 
       {chainUnavailable && !loading && (
         <p role="status" className="rounded-md border border-warn/40 bg-warn/[0.08] p-3 text-body-sm text-fg">
-          Couldn't reach Starknet to confirm proposal states. Statuses below are estimated from
+          Couldn't confirm some proposal states on Starknet. Those statuses are estimated from
           voting dates and may be out of date.
         </p>
       )}

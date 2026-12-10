@@ -150,9 +150,9 @@ export function formatTime(date: Date): string {
   return timeFmt.format(date);
 }
 
-/** "3d 1h", "4h 12m", "8m", "<1m". */
+/** "3d 1h", "4h 12m", "8m", "<1m". A negative duration (a passed deadline) clamps to "<1m". */
 export function formatDuration(ms: number): string {
-  const abs = Math.max(0, Math.abs(ms));
+  const abs = Math.max(0, ms);
   const minutes = Math.floor(abs / 60_000);
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
@@ -167,7 +167,7 @@ export function formatRelative(date: Date, now: number = Date.now()): string {
   const diff = date.getTime() - now;
   const week = 7 * 24 * 3600 * 1000;
   if (Math.abs(diff) > week) return formatDate(date);
-  return diff >= 0 ? `in ${formatDuration(diff)}` : `${formatDuration(diff)} ago`;
+  return diff >= 0 ? `in ${formatDuration(diff)}` : `${formatDuration(-diff)} ago`;
 }
 
 /** Seconds to a human duration for governance params: "1 hour", "5 days". */

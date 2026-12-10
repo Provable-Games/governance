@@ -120,8 +120,20 @@ export const CUSTOM_PROPOSAL_TITLES: Record<string, string> = {
     "Retroactive Funding for Beast DEX & Marketplace",
 };
 
-// Proposal IDs with invalid calldata that cannot be queued/executed
-// These proposals have malformed calldata that will cause execution to fail
-export const INVALID_CALLDATA_PROPOSAL_IDS: string[] = [
-  "1433524114456312042611743953357569740895908601465234800270746577866087880958",
-];
+/**
+ * Proposals that passed but whose actions would revert if executed, with the
+ * reason shown to visitors. The site deliberately offers no queue or execute
+ * button for them; queueing alone would still succeed on-chain.
+ */
+export const UNEXECUTABLE_PROPOSALS: Record<string, string> = {
+  // SURVIVOR Liquidity Proposal. Checked on mainnet 2026-12-10: state() is
+  // Succeeded, a starknet_call to queue with the indexed calls succeeds, and
+  // call 3 (Ekubo positions mint_and_deposit) reverts with
+  // POOL_NOT_INITIALIZED: Ekubo core get_pool_price for its pool key returns
+  // sqrt_ratio 0. Re-check before changing this entry.
+  "1433524114456312042611743953357569740895908601465234800270746577866087880958":
+    "Its Ekubo liquidity deposit targets a SURVIVOR/USDC pool that isn't initialized, so execution would revert.",
+};
+
+// Kept for existing callers: the ids of UNEXECUTABLE_PROPOSALS.
+export const INVALID_CALLDATA_PROPOSAL_IDS: string[] = Object.keys(UNEXECUTABLE_PROPOSALS);

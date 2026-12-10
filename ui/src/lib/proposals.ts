@@ -189,8 +189,11 @@ export function buildSummary(
 export function proposalTimeText(p: ProposalSummary, now: number): string {
   const k = p.status.kind;
   if (k === "executed" && p.executedAt) return `Executed ${formatDate(p.executedAt)}`;
-  if (k === "pending") return `Voting opens in ${formatDuration(p.voteStart * 1000 - now)}`;
-  if (k === "active") return `Ends in ${formatDuration(p.voteEnd * 1000 - now)}`;
+  // Until the reload at the boundary lands, don't count down past zero.
+  if (k === "pending")
+    return now >= p.voteStart * 1000 ? "Voting opening" : `Voting opens in ${formatDuration(p.voteStart * 1000 - now)}`;
+  if (k === "active")
+    return now >= p.voteEnd * 1000 ? "Voting closed" : `Ends in ${formatDuration(p.voteEnd * 1000 - now)}`;
   return `Voting ended ${formatDate(new Date(p.voteEnd * 1000))}`;
 }
 

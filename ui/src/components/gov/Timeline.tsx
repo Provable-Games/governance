@@ -42,7 +42,7 @@ function buildSteps(p: ProposalSummary, now: number): Step[] {
 
   // Passed, but the calls can't run (e.g. invalid calldata): end here.
   if (k === "succeeded" && p.invalidCalldata) {
-    steps.push({ label: "Can't be executed", state: "blocked", note: "Invalid calldata. The vote stands as a record." });
+    steps.push({ label: "Can't be executed", state: "blocked", note: "Execution would revert. The vote stands as a record." });
     return steps;
   }
 
@@ -52,7 +52,7 @@ function buildSteps(p: ProposalSummary, now: number): Step[] {
     at: eta,
     note: eta ? `Executable ${formatRelative(eta, now)}` : undefined,
     state:
-      k === "queued" ? (eta && eta.getTime() > now ? "current" : "done") : k === "executed" ? "done" : k === "succeeded" ? "current" : "upcoming",
+      k === "queued" ? (!eta || eta.getTime() > now ? "current" : "done") : k === "executed" ? "done" : k === "succeeded" ? "current" : "upcoming",
   });
   steps.push({
     label: "Executed",

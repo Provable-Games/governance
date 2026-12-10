@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatDateTime, formatDuration, formatVotes } from "@/lib/format";
 import { SUPPORT_LABEL, Support, type ProposalSummary } from "@/lib/proposals";
+import { UNEXECUTABLE_PROPOSALS } from "@/lib/constants";
 import { explorerTx } from "@/lib/explorer";
 import { ExplorerLink } from "./AddressChip";
 import { Skeleton } from "./States";
@@ -30,6 +31,8 @@ export interface ActionPanelProps {
   proposal: ProposalSummary;
   now: number;
   isConnected: boolean;
+  /** Connected address; vote review and confirmation reset when it changes. */
+  account?: string;
   onConnect: () => void;
   voter: VoterState | null;
   voterLoading: boolean;
@@ -91,6 +94,7 @@ function VoteFlow(props: ActionPanelProps) {
   const power = voter?.votingPower ?? 0n;
   const snapshotDate = new Date(proposal.voteStart * 1000);
   const endsIn = formatDuration(proposal.voteEnd * 1000 - now);
+  const closed = now >= proposal.voteEnd * 1000;
 
   if (state.step === "done" || voter?.hasVoted) {
     const choice = state.step === "done" ? state.choice : voter?.choice;
@@ -121,6 +125,20 @@ function VoteFlow(props: ActionPanelProps) {
           </div>
           {tx && <ExplorerLink tx={tx} label="View vote transaction (opens in a new tab)" />}
         </div>
+      </div>
+    );
+  }
+
+  // The deadline passed while the page was open; the governor state reloads
+  // shortly, and until then signing would only revert.
+  if (closed && state.step !== "signing") {
+    return (
+      <div className="space-y-3" role="status">
+        <Heading>Voting has closed</Heading>
+        <p className="text-body-sm text-fg-2">
+          The deadline passed (<span className="num">{formatDateTime(new Date(proposal.voteEnd * 1000))}</span>).
+          Updating the result from Starknet…
+        </p>
       </div>
     );
   }
@@ -382,30 +400,39 @@ export const ActionPanel = forwardRef<HTMLDivElement, ActionPanelProps>(function
 
   let body: React.ReactNode;
   if (k === "active") {
-    body = <VoteFlow {...props} />;
+    // Keyed so a wallet switch or another proposal starts a fresh review.
+    body = <VoteFlow key={`${p.id}|${props.account ?? ""}`} {...props} />;
   } else if (k === "pending") {
-    body = (
-      <div className="space-y-2">
-        <Heading>Voting hasn't opened</Heading>
-        <p className="text-body-sm text-fg-2">
-          Voting opens in <span className="num font-semibold text-fg">{formatDuration(p.voteStart * 1000 - now)}</span>{" "}
-          (<span className="num">{formatDateTime(new Date(p.voteStart * 1000))}</span>). Voting power is counted at that moment, so delegate before then.
-        </p>
-      </div>
-    );
+    body =
+      now >= p.voteStart * 1000 ? (
+        <div className="space-y-2" role="status">
+          <Heading>Voting is opening</Heading>
+          <p className="text-body-sm text-fg-2">Voting opened just now. Updating from Starknet…</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <Heading>Voting hasn't opened</Heading>
+          <p className="text-body-sm text-fg-2">
+            Voting opens in <span className="num font-semibold text-fg">{formatDuration(p.voteStart * 1000 - now)}</span>{" "}
+            (<span className="num">{formatDateTime(new Date(p.voteStart * 1000))}</span>). Voting power is counted at that moment, so delegate before then.
+          </p>
+        </div>
+      );
   } else if ((k === "succeeded" || k === "queued") && p.invalidCalldata) {
     body = (
       <div className="space-y-3">
         <Heading>Can't be executed</Heading>
         <Note tone="warn">
-          This proposal passed, but its calldata is invalid: queueing or executing it would fail
-          on-chain. It stays here as a record of the vote.
+          This proposal passed, but its actions can't run as written. {UNEXECUTABLE_PROPOSALS[p.id]}{" "}
+          Queueing alone would succeed on-chain, but this site doesn't offer queue or execute for
+          it. The vote stands as a record.
         </Note>
       </div>
     );
   } else if (k === "succeeded") {
     body = props.isConnected ? (
       <TxAction
+        key={`${p.id}|queue`}
         title="Queue for execution"
         description="This proposal passed. Anyone can queue it; after the timelock delay it can be executed."
         label="Queue proposal"
@@ -422,13 +449,18 @@ export const ActionPanel = forwardRef<HTMLDivElement, ActionPanelProps>(function
       </div>
     );
   } else if (k === "queued") {
-    const eta = p.chain?.eta ? p.chain.eta * 1000 : 0;
-    const waiting = eta > now;
+    // A queued proposal always has an ETA; if it couldn't be read, don't
+    // assume the timelock has passed.
+    const eta = p.chain?.eta ? p.chain.eta * 1000 : null;
+    const waiting = eta !== null && eta > now;
     body = props.isConnected ? (
       <TxAction
+        key={`${p.id}|execute`}
         title="Execute"
         description={
-          waiting ? (
+          eta === null ? (
+            "Queued. Couldn't read when the timelock ends from Starknet."
+          ) : waiting ? (
             <>
               Queued. Executable in <span className="num font-semibold text-fg">{formatDuration(eta - now)}</span>{" "}
               (<span className="num">{formatDateTime(new Date(eta))}</span>).
@@ -439,7 +471,13 @@ export const ActionPanel = forwardRef<HTMLDivElement, ActionPanelProps>(function
         }
         label="Execute proposal"
         busyLabel="Confirm in your wallet…"
-        disabledReason={waiting ? "Waiting for the timelock to pass." : undefined}
+        disabledReason={
+          eta === null
+            ? "Reload the page to check the timelock again."
+            : waiting
+              ? "Waiting for the timelock to pass."
+              : undefined
+        }
         onRun={props.onExecute}
       />
     ) : (
@@ -449,9 +487,11 @@ export const ActionPanel = forwardRef<HTMLDivElement, ActionPanelProps>(function
           Queued
         </Heading>
         <p className="text-body-sm text-fg-2">
-          {waiting
-            ? `Executable in ${formatDuration(eta - now)}.`
-            : "Ready to execute. Anyone can execute it."}
+          {eta === null
+            ? "Couldn't read when the timelock ends. Reload to check again."
+            : waiting
+              ? `Executable in ${formatDuration(eta - now)}.`
+              : "Ready to execute. Anyone can execute it."}
         </p>
         <Button variant="secondary" className="w-full" onClick={props.onConnect}>
           <Wallet /> Connect to execute

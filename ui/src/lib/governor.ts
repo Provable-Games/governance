@@ -94,6 +94,11 @@ export async function readProposalsChainData(
   return out;
 }
 
+/** The governor's current state for one proposal (read right before an action). */
+export async function readProposalState(id: string): Promise<ChainState | null> {
+  return decodeState(await call("state", [id]));
+}
+
 export async function readProposalChainData(id: string): Promise<ProposalChainData> {
   const map = await readProposalsChainData([id]);
   return map.get(id)!;
