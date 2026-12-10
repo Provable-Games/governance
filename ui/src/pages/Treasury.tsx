@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { ExternalLink, RefreshCw, Vault } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, ExternalLink, RefreshCw, Vault } from "lucide-react";
 import { addAddressPadding } from "starknet";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Panel, PanelHeader } from "@/components/gov/Panel";
@@ -85,7 +85,20 @@ function AllocationBar({ segments, total }: { segments: Segment[]; total: number
 }
 
 export function Treasury() {
-  const { balances, loading, error, refetch } = useTreasuryTokenBalances(DAO_TREASURY_ADDRESS);
+  const {
+    balances,
+    loading,
+    error,
+    failedSymbols,
+    refetch: refetchBalances,
+  } = useTreasuryTokenBalances(DAO_TREASURY_ADDRESS);
+  // Refresh re-reads balances and re-quotes every price, even when the set of
+  // tokens is unchanged.
+  const [priceRefreshKey, setPriceRefreshKey] = useState(0);
+  const refetch = useCallback(() => {
+    refetchBalances();
+    setPriceRefreshKey((k) => k + 1);
+  }, [refetchBalances]);
   const [asOf, setAsOf] = useState<Date | null>(null);
   const [showSmall, setShowSmall] = useState(false);
 
@@ -94,9 +107,16 @@ export function Treasury() {
   }, [loading, error]);
 
   const tokenAddresses = useMemo(() => balances.map((b) => b.tokenAddress), [balances]);
+  // The quoter prices one whole token, i.e. 10^decimals base units.
+  const tokenDecimals = useMemo(
+    () => Object.fromEntries(balances.map((b) => [b.tokenAddress, b.decimals])),
+    [balances]
+  );
   const { prices, isTokenLoading, isLoading: pricesLoading } = useEkuboPrices({
     tokens: tokenAddresses,
     timeoutMs: 10000,
+    decimals: tokenDecimals,
+    refreshKey: priceRefreshKey,
   });
 
   const rows: AssetRow[] = useMemo(() => {
@@ -156,7 +176,7 @@ export function Treasury() {
   const header = (
     <PageHeader
       title="Treasury"
-      description="Assets held by the Survivor DAO treasury contract, read directly from Starknet."
+      description="Tracked token holdings of the Survivor DAO treasury contract, read directly from Starknet."
       meta={
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-fg-3">
           <span>Treasury</span>
@@ -196,11 +216,24 @@ export function Treasury() {
     <div className="space-y-8">
       {header}
 
+      {failedSymbols.length > 0 && (
+        <div
+          role="alert"
+          className="flex gap-2 rounded-md border border-warn/40 bg-warn/[0.08] p-3 text-body-sm text-fg"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
+          <span>
+            Couldn't read the {failedSymbols.join(", ")} balance
+            {failedSymbols.length > 1 ? "s" : ""}, so the total below is incomplete. Try Refresh.
+          </span>
+        </div>
+      )}
+
       <Panel aria-labelledby="total-heading">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:gap-10">
           <div>
             <h2 id="total-heading" className="label">
-              Total value
+              {failedSymbols.length > 0 ? "Total value (incomplete)" : "Total value"}
             </h2>
             {loading || pricesLoading ? (
               <LoadingRegion label="Loading treasury value">
