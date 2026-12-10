@@ -1,6 +1,6 @@
 import { Wallet, RefreshCw, ExternalLink, PieChart } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useVoyagerTokenBalances } from "@/hooks/useVoyagerTokenBalances";
+import { useTreasuryTokenBalances } from "@/hooks/useTreasuryTokenBalances";
 import { useEkuboPrices } from "@/hooks/useEkuboPrice";
 import { DAO_TREASURY_ADDRESS, TOKEN_ADDRESS, GOVERNANCE_TOKEN_INITIAL_ALLOCATION } from "@/lib/constants";
 import { bigintToHex } from "@/lib/utils";
@@ -14,10 +14,8 @@ const TOKEN_SYMBOL_OVERRIDES: Record<string, string> = {
 };
 
 export function Treasury() {
-  const { balances, loading, error, refetch } = useVoyagerTokenBalances({
-    contractAddress: DAO_TREASURY_ADDRESS,
-    active: true,
-  });
+  const { balances, loading, error, refetch } =
+    useTreasuryTokenBalances(DAO_TREASURY_ADDRESS);
 
   // Find tokens that need Ekubo price lookup
   const tokensNeedingPrices = useMemo(() => {
@@ -32,7 +30,7 @@ export function Treasury() {
     timeoutMs: 10000,
   });
 
-  // Merge Voyager balances with Ekubo prices and apply custom symbol overrides
+  // Merge on-chain balances with Ekubo prices and apply custom symbol overrides
   const enrichedBalances = useMemo(() => {
     return balances.map((balance) => {
       // Apply custom symbol override if exists
@@ -45,7 +43,7 @@ export function Treasury() {
         enrichedBalance.symbol = customSymbol;
       }
 
-      // If Voyager already has USD balance, use it
+      // If a USD balance is already set, use it
       if (enrichedBalance.usdBalance && enrichedBalance.usdBalance > 0) {
         return enrichedBalance;
       }
