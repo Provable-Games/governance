@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useProvider } from "@starknet-react/core";
-import { addAddressPadding } from "starknet";
+import { addAddressPadding, RpcProvider } from "starknet";
 import { TREASURY_TOKENS } from "@/lib/constants";
 
 export interface TreasuryTokenBalance {
@@ -20,6 +19,14 @@ interface UseTreasuryTokenBalancesResult {
   refetch: () => void;
 }
 
+// Own provider rather than starknet-react's: that one changes identity after
+// mount, which made the page fetch twice. batch: 0 sends every call made in
+// the same tick as one JSON-RPC batch, so a load is a single HTTP request.
+const provider = new RpcProvider({
+  nodeUrl: import.meta.env.VITE_RPC_URL || "https://rpc.provable.games/rpc",
+  batch: 0,
+});
+
 /**
  * Reads ERC-20 balances of `holder` for the known treasury tokens straight
  * from Starknet RPC. Replaces the Voyager token-balances API, whose key was
@@ -31,13 +38,12 @@ interface UseTreasuryTokenBalancesResult {
 export const useTreasuryTokenBalances = (
   holder: string
 ): UseTreasuryTokenBalancesResult => {
-  const { provider } = useProvider();
   const [balances, setBalances] = useState<TreasuryTokenBalance[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
 
   const fetchBalances = useCallback(async () => {
-    if (!provider || !holder) return;
+    if (!holder) return;
 
     setLoading(true);
     setError(null);
@@ -106,7 +112,7 @@ export const useTreasuryTokenBalances = (
     } finally {
       setLoading(false);
     }
-  }, [provider, holder]);
+  }, [holder]);
 
   useEffect(() => {
     fetchBalances();
