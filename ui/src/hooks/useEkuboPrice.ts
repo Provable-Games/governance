@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { addAddressPadding } from "starknet";
+import { useLatestRef } from "./useLatestRef";
 
 export interface TokenPrices {
   [address: string]: number | undefined;
@@ -56,6 +57,9 @@ export const useEkuboPrices = ({
 
   // Sort token addresses to ensure consistent key regardless of order
   const tokensKey = JSON.stringify([...tokens].sort());
+  // Callers may pass a new array with the same tokens on every render; the
+  // fetch effect is keyed on tokensKey and reads the list through this ref.
+  const tokensRef = useLatestRef(tokens);
 
   // Safe check if a token is available (has price, not loading, no error)
   const isTokenAvailable = useCallback(
@@ -113,6 +117,8 @@ export const useEkuboPrices = ({
   );
 
   useEffect(() => {
+    const tokens = tokensRef.current;
+
     // Skip if no tokens
     if (!tokens || tokens.length === 0) {
       setIsLoading(false);
@@ -231,7 +237,7 @@ export const useEkuboPrices = ({
     };
 
     fetchPrices();
-  }, [tokensKey, timeoutMs]);
+  }, [tokensKey, timeoutMs, tokensRef]);
 
   return {
     prices,

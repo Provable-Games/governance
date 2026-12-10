@@ -10,6 +10,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useToken } from "@/hooks/useToken";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import { useConfetti } from "@/hooks/useConfetti";
 import { useGetUsernames } from "@/hooks/useGetUsernames";
 import { hash, type Call, Contract } from "starknet";
@@ -64,6 +65,9 @@ export function ProposalDetail() {
   const { provider } = useProvider();
   const { castVote, queueProposal, executeProposal } = useGovernor();
   const { getPastVotes, getPastTotalSupply } = useToken();
+  // useToken returns new functions every render; read them through a ref so
+  // the fetch effects below only re-run when their data inputs change.
+  const tokenReads = useLatestRef({ getPastVotes, getPastTotalSupply });
   const { fireConfetti } = useConfetti();
   const { toast } = useToast();
   const [selectedVote, setSelectedVote] = useState<VoteType | null>(null);
@@ -133,7 +137,10 @@ export function ProposalDetail() {
         if (proposalData) {
           try {
             const voteStart = proposalData.vote_start;
-            const totalSupplyStr = await getPastTotalSupply(voteStart, false); // Get raw value
+            const totalSupplyStr = await tokenReads.current.getPastTotalSupply(
+              voteStart,
+              false,
+            ); // Get raw value
             setTotalSupplyAtSnapshot(BigInt(totalSupplyStr));
           } catch (err) {
             console.error("Failed to fetch total supply at snapshot:", err);
@@ -159,7 +166,7 @@ export function ProposalDetail() {
     }
 
     fetchProposalData();
-  }, [id, address]); // Removed getPastTotalSupply from dependencies
+  }, [id, address, tokenReads]);
 
   // Fetch user's voting power at snapshot when connected
   useEffect(() => {
@@ -172,7 +179,11 @@ export function ProposalDetail() {
       try {
         // Get voting power at the time the proposal was created (vote_start)
         const voteStart = proposal.vote_start;
-        const powerAtSnapshot = await getPastVotes(address, voteStart, true);
+        const powerAtSnapshot = await tokenReads.current.getPastVotes(
+          address,
+          voteStart,
+          true,
+        );
         setVotingPowerAtSnapshot(powerAtSnapshot);
       } catch (err) {
         console.error("Failed to get voting power at snapshot:", err);
@@ -181,7 +192,7 @@ export function ProposalDetail() {
     }
 
     fetchVotingPower();
-  }, [isConnected, address, proposal]);
+  }, [isConnected, address, proposal, tokenReads]);
 
   if (loading) {
     return (
