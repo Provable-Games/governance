@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 interface WalletModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called instead of `onOpenChange(false)` once a wallet has connected. */
+  onConnected?: () => void;
 }
 
 // Display names (unchanged from before the redesign).
@@ -29,7 +31,7 @@ const getConnectorIcon = (connector: Connector): string | undefined => {
   return typeof icon === "string" ? icon : icon.dark || icon.light;
 };
 
-export function WalletModal({ open, onOpenChange }: WalletModalProps) {
+export function WalletModal({ open, onOpenChange, onConnected }: WalletModalProps) {
   const { connectAsync, connectors } = useConnect();
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +41,8 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
     setError(null);
     try {
       await connectAsync({ connector });
-      onOpenChange(false);
+      if (onConnected) onConnected();
+      else onOpenChange(false);
     } catch (err) {
       console.error("Failed to connect wallet:", err);
       setError(

@@ -526,7 +526,11 @@ export const ActionPanel = forwardRef<HTMLDivElement, ActionPanelProps>(function
         <p className="text-body-sm text-fg-2">
           {p.status.reason === "Quorum not reached"
             ? "Not enough For and Abstain votes were cast to reach quorum, so nothing will be executed."
-            : "More votes were cast against than for, so nothing will be executed."}
+            : p.status.reason === "Vote rejected" && p.totals.againstVotes > p.totals.forVotes
+              ? "More votes were cast against than for, so nothing will be executed."
+              : p.status.reason === "Vote rejected" && p.totals.againstVotes === p.totals.forVotes
+                ? "The vote was tied, so it didn't pass and nothing will be executed."
+                : "The vote didn't pass, so nothing will be executed."}
         </p>
       </div>
     );

@@ -141,27 +141,30 @@ export async function getVotesForProposal(proposalId: string) {
 export async function getProposalQueued(proposalId: string) {
   try {
     return await fetchAPI<ProposalQueued>(`/api/governance/proposals/${proposalId}/queued`);
-  } catch {
-    // Return null if proposal hasn't been queued (404)
-    return null;
+  } catch (err) {
+    // 404 means the proposal hasn't been queued; anything else is an outage.
+    if (isNotFound(err)) return null;
+    throw err;
   }
 }
 
 export async function getProposalExecuted(proposalId: string) {
   try {
     return await fetchAPI<ProposalExecuted>(`/api/governance/proposals/${proposalId}/executed`);
-  } catch {
-    // Return null if proposal hasn't been executed (404)
-    return null;
+  } catch (err) {
+    // 404 means the proposal hasn't been executed; anything else is an outage.
+    if (isNotFound(err)) return null;
+    throw err;
   }
 }
 
 export async function getProposalCanceled(proposalId: string) {
   try {
     return await fetchAPI<ProposalCanceled>(`/api/governance/proposals/${proposalId}/canceled`);
-  } catch {
-    // Return null if proposal hasn't been canceled (404)
-    return null;
+  } catch (err) {
+    // 404 means the proposal hasn't been canceled; anything else is an outage.
+    if (isNotFound(err)) return null;
+    throw err;
   }
 }
 

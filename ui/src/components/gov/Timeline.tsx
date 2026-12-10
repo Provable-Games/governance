@@ -41,7 +41,7 @@ function buildSteps(p: ProposalSummary, now: number): Step[] {
   }
 
   // Passed, but the calls can't run (e.g. invalid calldata): end here.
-  if (k === "succeeded" && p.invalidCalldata) {
+  if ((k === "succeeded" || k === "queued") && p.invalidCalldata) {
     steps.push({ label: "Can't be executed", state: "blocked", note: "Execution would revert. The vote stands as a record." });
     return steps;
   }

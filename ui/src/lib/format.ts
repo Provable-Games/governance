@@ -30,7 +30,10 @@ const fullFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 /** Voting power / token count, whole units: "4,310,537". */
 export function formatVotes(raw: bigint): string {
-  return fullFmt.format(Math.round(toTokenNumber(raw)));
+  const value = toTokenNumber(raw);
+  // Don't round real but fractional power down to "0".
+  if (raw > 0n && value < 1) return "<1";
+  return fullFmt.format(Math.round(value));
 }
 
 /** Compact token count: "4.31M", "595.8K", "1,108". */

@@ -321,7 +321,7 @@ function DelegateItem({
 
 export function Delegates() {
   const { address, isConnected } = useAccount();
-  const { openWalletModal } = useWalletModal();
+  const { connectFor } = useWalletModal();
   const { data: account } = useAccountToken(isConnected ? address : undefined);
   const { delegates, totalDelegated, proposalCount, loading, error, reload } = useDelegateBoard();
   const [query, setQuery] = useState("");
@@ -363,7 +363,8 @@ export function Delegates() {
   const chooseDelegate = (addr: string) => {
     if (!isConnected) {
       setPendingTarget(addr);
-      openWalletModal();
+      // Closing the dialog without connecting abandons this choice.
+      connectFor(() => setPendingTarget(null));
       return;
     }
     setTarget(addr);

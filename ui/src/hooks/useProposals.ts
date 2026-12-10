@@ -96,7 +96,7 @@ export function useProposalList() {
             const state = chain?.get(id)?.state ?? null;
             // Without a chain state we cannot tell, so ask the indexer.
             return state === null || state === "Executed"
-              ? db.getProposalExecuted(id)
+              ? db.getProposalExecuted(id).catch(() => null)
               : Promise.resolve(null);
           }),
         );
@@ -178,7 +178,7 @@ export function useProposalDetail(id: string | undefined) {
         // A queued proposal always has an ETA on-chain; if that one read
         // failed, use the indexed ProposalQueued ETA rather than none.
         if (chain.state === "Queued" && !chain.eta) {
-          const queued = await db.getProposalQueued(id);
+          const queued = await db.getProposalQueued(id).catch(() => null);
           const eta = Number(queued?.eta_seconds);
           if (eta > 0) chain = { ...chain, eta };
         }
