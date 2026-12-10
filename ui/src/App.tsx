@@ -17,6 +17,7 @@ import {
 import { mainnet, type Chain } from "@starknet-react/chains";
 import ControllerConnector from "@cartridge/connector/controller";
 import { Toaster } from "@/components/ui/toaster";
+import { gameAccountConnector } from "@/game-account/connector";
 
 const controllerConnector = new ControllerConnector({
   preset: "survivor-dao",
@@ -27,6 +28,8 @@ const controllerConnector = new ControllerConnector({
 
 function App() {
   const connectors = [
+    // EVM-owned Game Account (Loot Survivor sign-in); absent without a Reown project id.
+    ...(gameAccountConnector ? [gameAccountConnector] : []),
     new InjectedConnector({
       options: { id: "argentX", name: "Ready Wallet (formerly Argent)" },
     }),

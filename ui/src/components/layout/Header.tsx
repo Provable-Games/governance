@@ -21,6 +21,7 @@ import { useWalletModal } from "@/hooks/useWalletModal";
 import { Avatar } from "@/components/gov/AddressChip";
 import { useControllerProfile, useControllerUsername } from "@/hooks/useController";
 import { useAccountToken } from "@/hooks/useAccountToken";
+import { useGameAccountIdentity } from "@/game-account/store";
 import { formatVotesCompact, shortHex } from "@/lib/format";
 import { explorerContract } from "@/lib/explorer";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ function AccountMenu({ onAfterAction }: { onAfterAction?: () => void }) {
   const { openProfile } = useControllerProfile();
   const { username } = useControllerUsername();
   const { data } = useAccountToken(address);
+  const gameAccount = useGameAccountIdentity();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -93,6 +95,7 @@ function AccountMenu({ onAfterAction }: { onAfterAction?: () => void }) {
           <div className="border-b border-line px-3 pb-3 pt-2">
             <p className="truncate text-body-sm font-semibold text-fg">{username || shortHex(address)}</p>
             <p className="truncate font-mono text-caption text-fg-3">{shortHex(address, 6, 6)}</p>
+            {gameAccount && <GameAccountDetails owner={gameAccount.owner} deployed={gameAccount.deployed} />}
             {data && (
               <dl className="num mt-2 grid grid-cols-2 gap-2 text-caption">
                 <div>
@@ -153,6 +156,22 @@ function AccountMenu({ onAfterAction }: { onAfterAction?: () => void }) {
   );
 }
 
+/** Which Ethereum wallet owns a connected Game Account, and whether it is set up yet. */
+function GameAccountDetails({ owner, deployed }: { owner: string; deployed?: boolean }) {
+  return (
+    <>
+      <p className="mt-1 truncate text-caption text-fg-3">
+        Game Account · owner <span className="font-mono">{shortHex(owner, 6, 4)}</span>
+      </p>
+      {deployed === false && (
+        <p className="mt-2 rounded-md bg-warn/[0.1] p-2 text-caption text-warn">
+          Not set up yet. Play Loot Survivor once with this wallet to vote or delegate.
+        </p>
+      )}
+    </>
+  );
+}
+
 export function Header() {
   const location = useLocation();
   const { address, isConnected } = useAccount();
@@ -161,6 +180,7 @@ export function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { data } = useAccountToken(isConnected ? address : undefined);
   const { username } = useControllerUsername();
+  const gameAccount = useGameAccountIdentity();
 
   // Close the drawer on navigation.
   useEffect(() => setDrawerOpen(false), [location.pathname]);
@@ -273,6 +293,9 @@ export function Header() {
                         <p className="num text-caption text-fg-3">
                           {data ? `${formatVotesCompact(data.votes)} votes` : " "}
                         </p>
+                        {gameAccount && (
+                          <GameAccountDetails owner={gameAccount.owner} deployed={gameAccount.deployed} />
+                        )}
                       </div>
                     </div>
                     <Button
