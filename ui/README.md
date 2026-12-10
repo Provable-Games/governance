@@ -14,14 +14,14 @@ A modern governance interface for the Survivor Governor contract built with Reac
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) installed on your system
+- Node.js 22 or newer with npm. `package-lock.json` is the only lockfile: Vercel, CI and the Docker image all install from it, so use npm rather than bun or yarn.
 - A Starknet wallet (Argent or Braavos)
 
 ### Installation
 
 1. Install dependencies:
 ```bash
-bun install
+npm ci
 ```
 
 2. Configure your contract addresses in `src/config/contracts.ts`:
@@ -43,7 +43,7 @@ export const contracts = {
 
 Start the development server:
 ```bash
-bun dev
+npm run dev
 ```
 
 The app will be available at `http://localhost:5173`
@@ -52,7 +52,7 @@ The app will be available at `http://localhost:5173`
 
 Build for production:
 ```bash
-bun run build
+npm run build
 ```
 
 ## Project Structure

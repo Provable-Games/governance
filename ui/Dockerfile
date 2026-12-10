@@ -1,23 +1,30 @@
 # Build stage
-FROM oven/bun:1-alpine AS builder
+FROM node:22.24.0-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files and lockfile
-COPY package.json bun.lock ./
+# Copy package files and lockfile. package-lock.json is the lockfile Vercel
+# installs from, so the image, CI and Vercel all resolve the same tree.
+COPY package.json package-lock.json ./
 
-# Install dependencies
-RUN bun install --frozen-lockfile
+# Install dependencies exactly as locked
+RUN npm ci
 
 # Copy source code
 COPY . .
 
 # Build the application
-# Environment variables will be baked into the build
-ARG VITE_POSTGREST_URL
-ENV VITE_POSTGREST_URL=$VITE_POSTGREST_URL
+# Environment variables will be baked into the build. These are the
+# variables the UI reads (src/lib/db.ts, App.tsx, lib/simulation.ts); unset
+# ones fall back to the defaults in the source.
+ARG VITE_API_URL
+ARG VITE_RPC_URL
+ARG VITE_SIMULATOR_API_URL
+ENV VITE_API_URL=$VITE_API_URL \
+    VITE_RPC_URL=$VITE_RPC_URL \
+    VITE_SIMULATOR_API_URL=$VITE_SIMULATOR_API_URL
 
-RUN bun run build
+RUN npm run build
 
 # Production stage - serve with nginx
 FROM nginx:alpine

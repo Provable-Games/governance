@@ -25,7 +25,7 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: ["starknet", "@argent/get-starknet"],
+    include: ["starknet"],
     esbuildOptions: {
       define: {
         global: "globalThis",
