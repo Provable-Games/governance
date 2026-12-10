@@ -15,15 +15,21 @@ import {
   InjectedConnector,
 } from "@starknet-react/core";
 import { mainnet, type Chain } from "@starknet-react/chains";
-import { ControllerConnector } from "@cartridge/connector";
+import ControllerConnector from "@cartridge/connector/controller";
 import { Toaster } from "@/components/ui/toaster";
+import { gameAccountConnector } from "@/game-account/connector";
 
 const controllerConnector = new ControllerConnector({
   preset: "survivor-dao",
+  // Controller 0.13 still defaults to Cartridge's v0_9 endpoint; a later entry
+  // for the same chain replaces it.
+  chains: [{ rpcUrl: "https://api.cartridge.gg/x/starknet/mainnet/rpc/v0_10" }],
 });
 
 function App() {
   const connectors = [
+    // EVM-owned Game Account (Loot Survivor sign-in); absent without a Reown project id.
+    ...(gameAccountConnector ? [gameAccountConnector] : []),
     new InjectedConnector({
       options: { id: "argentX", name: "Ready Wallet (formerly Argent)" },
     }),
