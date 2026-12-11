@@ -36,11 +36,19 @@ const FOCUS_STALE_MS = 30_000;
  * wall clock by a block. While the boundary is overdue the delay doubles
  * (5 s, 10 s, 20 s ...) and gives up after an hour.
  */
-function useRevalidate(summaries: ProposalSummary[] | null, reload: () => void) {
+/**
+ * `attempts` counts finished loads, failed ones included: a failed reload must
+ * re-arm the timer (with a longer delay, since the boundary is now further
+ * overdue) even though `summaries` didn't change.
+ */
+function useRevalidate(summaries: ProposalSummary[] | null, attempts: number, reload: () => void) {
   const loadedAt = useRef(0);
   useEffect(() => {
+    if (summaries) loadedAt.current = Date.now();
+  }, [summaries]);
+
+  useEffect(() => {
     if (!summaries) return;
-    loadedAt.current = Date.now();
     const boundary = nextBoundary(summaries);
     if (boundary === null) return;
     const now = Date.now();
@@ -49,7 +57,7 @@ function useRevalidate(summaries: ProposalSummary[] | null, reload: () => void) 
     const delay = Math.min(Math.max(boundary - now, 0) + Math.max(BOUNDARY_SLACK_MS, overdue), MAX_TIMEOUT_MS);
     const t = setTimeout(reload, delay);
     return () => clearTimeout(t);
-  }, [summaries, reload]);
+  }, [summaries, attempts, reload]);
 
   useEffect(() => {
     const onVisible = () => {
@@ -74,6 +82,7 @@ export function useProposalList() {
   const [error, setError] = useState<Error | null>(null);
   const [chainUnavailable, setChainUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [finished, setFinished] = useState(0);
   // Once a list has loaded, a failed background reload keeps it on screen.
   const loaded = useRef(false);
 
@@ -115,6 +124,8 @@ export function useProposalList() {
         if (cancelled) return;
         if (loaded.current) console.warn("Background proposal reload failed; keeping the loaded list", err);
         else setError(err instanceof Error ? err : new Error(String(err)));
+      } finally {
+        if (!cancelled) setFinished((n) => n + 1);
       }
     })();
 
@@ -124,7 +135,7 @@ export function useProposalList() {
   }, [attempt]);
 
   const reload = useCallback(() => setAttempt((a) => a + 1), []);
-  useRevalidate(proposals, reload);
+  useRevalidate(proposals, finished, reload);
 
   return {
     proposals,
@@ -151,6 +162,7 @@ export function useProposalDetail(id: string | undefined) {
   const [error, setError] = useState<Error | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [finished, setFinished] = useState(0);
   // The id whose data is on screen; a failed background reload of it keeps it.
   const loadedId = useRef<string | null>(null);
 
@@ -208,6 +220,8 @@ export function useProposalDetail(id: string | undefined) {
           console.warn("Background proposal reload failed; keeping the loaded page", err);
         } else if (db.isNotFound(err)) setNotFound(true);
         else setError(err instanceof Error ? err : new Error(String(err)));
+      } finally {
+        if (!cancelled) setFinished((n) => n + 1);
       }
     })();
 
@@ -218,7 +232,7 @@ export function useProposalDetail(id: string | undefined) {
 
   const reload = useCallback(() => setAttempt((a) => a + 1), []);
   const summaries = useMemo(() => (data ? [data.summary] : null), [data]);
-  useRevalidate(summaries, reload);
+  useRevalidate(summaries, finished, reload);
 
   return {
     data,
