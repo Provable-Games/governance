@@ -258,7 +258,7 @@ export function ProposalDetail() {
               : `Voting closed ${formatDateTime(new Date(p.voteEnd * 1000))}`
         }
       />
-      <VoteBar totals={p.totals} quorum={p.quorum} variant="full" />
+      <VoteBar totals={p.totals} quorum={p.quorum} pending={p.status.kind === "pending"} variant="full" />
       <p className="num mt-3 text-caption text-fg-3">
         {p.totals.voters} {p.totals.voters === 1 ? "voter" : "voters"} · {formatVotes(p.totals.total)} votes cast
       </p>

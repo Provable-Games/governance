@@ -60,7 +60,7 @@ export function ProposalRow({
           </p>
         </div>
         <div className="min-w-0 space-y-2">
-          <VoteBar totals={p.totals} quorum={p.quorum} />
+          <VoteBar totals={p.totals} quorum={p.quorum} pending={p.status.kind === "pending"} />
           <VoteSummaryText totals={p.totals} quorum={p.quorum} className="block" />
         </div>
         <ChevronRight
@@ -98,7 +98,7 @@ export function LiveProposalCard({
       <p className="mt-1 flex flex-wrap items-center gap-2 text-caption text-fg-3">
         by <Proposer address={p.proposer} usernames={usernames} />
       </p>
-      <VoteBar totals={p.totals} quorum={p.quorum} variant="full" className="mt-5" />
+      <VoteBar totals={p.totals} quorum={p.quorum} pending={p.status.kind === "pending"} variant="full" className="mt-5" />
       <span className="mt-5 inline-flex h-11 items-center gap-2 rounded-md bg-gold px-4 text-body-sm font-semibold text-on-accent transition-colors group-hover:bg-gold-muted">
         {p.status.kind === "active" ? "Review and vote" : "View proposal"}
         <ChevronRight className="h-4 w-4" aria-hidden="true" />

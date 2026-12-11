@@ -13,11 +13,14 @@ import { formatPercent, formatVotes, formatVotesCompact } from "@/lib/format";
 export function VoteBar({
   totals,
   quorum,
+  pending = false,
   variant = "compact",
   className,
 }: {
   totals: VoteTotals;
   quorum: bigint | null;
+  /** Voting hasn't opened: quorum is fixed at the snapshot, so it isn't readable yet. */
+  pending?: boolean;
   variant?: "compact" | "full";
   className?: string;
 }) {
@@ -116,7 +119,11 @@ export function VoteBar({
           <span className="w-full text-caption text-fg-3">For and Abstain votes count toward quorum.</span>
         </div>
       ) : (
-        <p className="text-caption text-fg-3">Quorum unavailable (couldn't read the governor).</p>
+        <p className="text-caption text-fg-3">
+          {pending
+            ? "Quorum is set when voting opens."
+            : "Quorum unavailable (couldn't read the governor)."}
+        </p>
       )}
     </div>
   );
