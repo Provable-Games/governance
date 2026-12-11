@@ -23,6 +23,7 @@ import { useConfetti } from "@/hooks/useConfetti";
 import { useToast } from "@/hooks/use-toast";
 import { useWalletModal } from "@/hooks/useWalletModal";
 import { useTxBusyLabel } from "@/hooks/useTxBusyLabel";
+import { txErrorMessage } from "@/lib/tx";
 import { refreshAccountData } from "@/lib/token";
 import { resolveName } from "@/lib/names";
 import { getDelegateProfile } from "@/lib/delegateProfiles";
@@ -194,8 +195,7 @@ function DelegateConfirm({
       refreshAccountData();
       onClose();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setError(/reject|denied|cancel|abort/i.test(msg) ? "You cancelled the request in your wallet." : msg.slice(0, 200));
+      setError(txErrorMessage(err, 200));
     } finally {
       setBusy(false);
     }

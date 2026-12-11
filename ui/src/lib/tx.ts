@@ -37,8 +37,28 @@ export async function waitForSuccess(
   }
   if (receipt?.execution_status !== "SUCCEEDED") {
     const reason = receipt?.revert_reason?.trim();
-    throw new Error(
+    throw new AppError(
       `The transaction reverted on-chain, so nothing changed.${reason ? ` Reason: ${reason}` : ""}`,
     );
   }
+}
+
+/** An error whose message is written for users and must be shown as is. */
+export class AppError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AppError";
+  }
+}
+
+/** User-facing text for a failed write. Only a wallet's own error is read as a cancellation. */
+export function txErrorMessage(err: unknown, max = 180): string {
+  if (err instanceof AppError) return err.message;
+  const msg = err instanceof Error ? err.message : String(err);
+  // Wallets word rejections differently (Argent "User abort", Cartridge, Braavos…),
+  // so match broadly; our own messages never reach this as they are AppErrors.
+  if (/reject|denied|cancel|abort/i.test(msg)) {
+    return "You cancelled the request in your wallet.";
+  }
+  return msg.length > max ? `${msg.slice(0, max)}…` : msg;
 }

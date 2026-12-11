@@ -27,6 +27,7 @@ import { descriptionHash, toGovernorCalls } from "@/lib/execution";
 import { formatDateTime, formatDuration, formatVotes, sameAddress, shortHex } from "@/lib/format";
 import { SUPPORT_LABEL, type Support } from "@/lib/proposals";
 import { readProposalState, type ChainState } from "@/lib/governor";
+import { AppError } from "@/lib/tx";
 import { UNEXECUTABLE_PROPOSALS } from "@/lib/constants";
 import type { ProposalDetailData } from "@/hooks/useProposals";
 import { bigintToHex, cn } from "@/lib/utils";
@@ -146,7 +147,7 @@ export function ProposalDetail() {
       const state = await readProposalState(proposalId).catch(() => null);
       if (state && state !== expected) {
         reload();
-        throw new Error(`This proposal is now ${state}, so that action isn't available. The page has been updated.`);
+        throw new AppError(`This proposal is now ${state}, so that action isn't available. The page has been updated.`);
       }
     },
     [reload],

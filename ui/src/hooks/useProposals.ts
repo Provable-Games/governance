@@ -73,8 +73,9 @@ function useRevalidate(summaries: ProposalSummary[] | null, attempts: number, re
 /**
  * All visible proposals, newest first, with on-chain state.
  *
- * Requests: 1 list + 1 votes call per proposal (API) + one RPC batch for
- * every proposal's state/timing/quorum + an executed lookup for proposals
+ * Requests: 1 list + 1 votes call per proposal (API) + two sequential RPC
+ * batches (every proposal's state/snapshot/deadline/eta, then quorum at the
+ * snapshot for proposals past it) + an executed lookup for proposals
  * the chain reports as Executed or whose state couldn't be read.
  */
 export function useProposalList() {

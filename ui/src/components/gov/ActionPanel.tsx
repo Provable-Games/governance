@@ -20,6 +20,7 @@ import { explorerTx } from "@/lib/explorer";
 import { ExplorerLink } from "./AddressChip";
 import { Skeleton } from "./States";
 import { useTxBusyLabel } from "@/hooks/useTxBusyLabel";
+import { txErrorMessage } from "@/lib/tx";
 
 export interface VoterState {
   hasVoted: boolean;
@@ -81,11 +82,7 @@ function Note({ children, tone = "neutral" }: { children: React.ReactNode; tone?
   );
 }
 
-function errorMessage(err: unknown): string {
-  const msg = err instanceof Error ? err.message : String(err);
-  if (/reject|denied|cancel|abort/i.test(msg)) return "You cancelled the request in your wallet.";
-  return msg.length > 180 ? `${msg.slice(0, 180)}…` : msg;
-}
+const errorMessage = (err: unknown) => txErrorMessage(err);
 
 function VoteFlow(props: ActionPanelProps) {
   const { proposal, now, voter } = props;
