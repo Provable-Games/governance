@@ -74,6 +74,8 @@ export function useProposalList() {
   const [error, setError] = useState<Error | null>(null);
   const [chainUnavailable, setChainUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Once a list has loaded, a failed background reload keeps it on screen.
+  const loaded = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,8 +110,11 @@ export function useProposalList() {
         // Warn whenever any displayed status is estimated rather than read from the governor.
         setChainUnavailable(summaries.some((s) => !s.status.fromChain));
         setProposals(summaries);
+        loaded.current = true;
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err : new Error(String(err)));
+        if (cancelled) return;
+        if (loaded.current) console.warn("Background proposal reload failed; keeping the loaded list", err);
+        else setError(err instanceof Error ? err : new Error(String(err)));
       }
     })();
 
@@ -146,6 +151,8 @@ export function useProposalDetail(id: string | undefined) {
   const [error, setError] = useState<Error | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // The id whose data is on screen; a failed background reload of it keeps it.
+  const loadedId = useRef<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -186,6 +193,7 @@ export function useProposalDetail(id: string | undefined) {
         const sortedVotes = [...votes].sort((a, b) =>
           BigInt(b.weight) > BigInt(a.weight) ? 1 : BigInt(b.weight) < BigInt(a.weight) ? -1 : 0,
         );
+        loadedId.current = id;
         setData({
           summary: buildSummary(proposal, votes, chain, executed),
           description: proposal.description,
@@ -196,7 +204,9 @@ export function useProposalDetail(id: string | undefined) {
         });
       } catch (err) {
         if (cancelled) return;
-        if (db.isNotFound(err)) setNotFound(true);
+        if (loadedId.current === id) {
+          console.warn("Background proposal reload failed; keeping the loaded page", err);
+        } else if (db.isNotFound(err)) setNotFound(true);
         else setError(err instanceof Error ? err : new Error(String(err)));
       }
     })();

@@ -1,4 +1,23 @@
 /**
+ * How many signed transactions are waiting for Starknet confirmation. Busy
+ * labels read it to say "waiting for Starknet" instead of "confirm in your
+ * wallet" once the user has signed.
+ */
+let confirming = 0;
+const listeners = new Set<() => void>();
+function setConfirming(delta: number) {
+  confirming += delta;
+  listeners.forEach((l) => l());
+}
+export function subscribeConfirming(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+export const isConfirming = () => confirming > 0;
+
+/**
  * Waits for a transaction and throws unless it executed successfully.
  *
  * `waitForTransaction` resolves for any accepted transaction, including one
@@ -9,10 +28,13 @@ export async function waitForSuccess(
   provider: { waitForTransaction: (hash: string) => Promise<unknown> },
   hash: string,
 ): Promise<void> {
-  const receipt = (await provider.waitForTransaction(hash)) as {
-    execution_status?: string;
-    revert_reason?: string;
-  };
+  setConfirming(+1);
+  let receipt: { execution_status?: string; revert_reason?: string };
+  try {
+    receipt = (await provider.waitForTransaction(hash)) as typeof receipt;
+  } finally {
+    setConfirming(-1);
+  }
   if (receipt?.execution_status !== "SUCCEEDED") {
     const reason = receipt?.revert_reason?.trim();
     throw new Error(

@@ -19,6 +19,7 @@ import { UNEXECUTABLE_PROPOSALS } from "@/lib/constants";
 import { explorerTx } from "@/lib/explorer";
 import { ExplorerLink } from "./AddressChip";
 import { Skeleton } from "./States";
+import { useTxBusyLabel } from "@/hooks/useTxBusyLabel";
 
 export interface VoterState {
   hasVoted: boolean;
@@ -88,6 +89,7 @@ function errorMessage(err: unknown): string {
 
 function VoteFlow(props: ActionPanelProps) {
   const { proposal, now, voter } = props;
+  const busyLabel = useTxBusyLabel();
   const [state, setState] = useState<VoteStep>({ step: "choose" });
   const [selected, setSelected] = useState<Support | null>(null);
   const groupId = useId();
@@ -249,7 +251,7 @@ function VoteFlow(props: ActionPanelProps) {
           >
             {signing ? (
               <>
-                <Loader2 className="animate-spin" /> Confirm in your wallet…
+                <Loader2 className="animate-spin" /> {busyLabel}
               </>
             ) : (
               <>Sign vote: {meta.label}</>
@@ -322,17 +324,16 @@ function TxAction({
   title,
   description,
   label,
-  busyLabel,
   disabledReason,
   onRun,
 }: {
   title: string;
   description: React.ReactNode;
   label: string;
-  busyLabel: string;
   disabledReason?: string;
   onRun: () => Promise<string | undefined>;
 }) {
+  const busyLabel = useTxBusyLabel();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tx, setTx] = useState<string | undefined>();
@@ -344,7 +345,7 @@ function TxAction({
       {done ? (
         <div className="flex items-center gap-3 rounded-md border border-for/40 bg-for/[0.08] p-3 text-body-sm text-fg">
           <CheckCircle2 className="h-5 w-5 text-for" aria-hidden="true" />
-          <span className="flex-1">Transaction submitted. The page refreshes when it's indexed.</span>
+          <span className="flex-1">Transaction confirmed. The page refreshes when it's indexed.</span>
           {tx && <ExplorerLink tx={tx} />}
         </div>
       ) : (
@@ -436,7 +437,6 @@ export const ActionPanel = forwardRef<HTMLDivElement, ActionPanelProps>(function
         title="Queue for execution"
         description="This proposal passed. Anyone can queue it; after the timelock delay it can be executed."
         label="Queue proposal"
-        busyLabel="Confirm in your wallet…"
         onRun={props.onQueue}
       />
     ) : (
@@ -470,7 +470,6 @@ export const ActionPanel = forwardRef<HTMLDivElement, ActionPanelProps>(function
           )
         }
         label="Execute proposal"
-        busyLabel="Confirm in your wallet…"
         disabledReason={
           eta === null
             ? "Reload the page to check the timelock again."

@@ -22,6 +22,7 @@ import { useToken } from "@/hooks/useToken";
 import { useConfetti } from "@/hooks/useConfetti";
 import { useToast } from "@/hooks/use-toast";
 import { useWalletModal } from "@/hooks/useWalletModal";
+import { useTxBusyLabel } from "@/hooks/useTxBusyLabel";
 import { refreshAccountData } from "@/lib/token";
 import { resolveName } from "@/lib/names";
 import { getDelegateProfile } from "@/lib/delegateProfiles";
@@ -171,6 +172,7 @@ function DelegateConfirm({
   const { delegate } = useToken();
   const { fireSuccessConfetti } = useConfetti();
   const { toast } = useToast();
+  const busyLabel = useTxBusyLabel();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -248,7 +250,7 @@ function DelegateConfirm({
           <Button onClick={run} disabled={busy}>
             {busy ? (
               <>
-                <Loader2 className="animate-spin" /> Confirm in your wallet…
+                <Loader2 className="animate-spin" /> {busyLabel}
               </>
             ) : (
               "Sign delegation"
