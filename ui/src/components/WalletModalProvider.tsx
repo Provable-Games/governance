@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { WalletModal } from "@/components/WalletModal";
+import { GameAccountNotice } from "@/components/GameAccountNotice";
 import { WalletModalContext } from "@/hooks/useWalletModal";
+import { useGameAccountRestore } from "@/hooks/useGameAccountRestore";
 
 export function WalletModalProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -18,6 +20,7 @@ export function WalletModalProvider({ children }: { children: ReactNode }) {
     }),
     [],
   );
+  useGameAccountRestore();
   const dismiss = () => {
     const cancel = onCancel.current;
     onCancel.current = undefined;
@@ -38,7 +41,9 @@ export function WalletModalProvider({ children }: { children: ReactNode }) {
           onCancel.current = undefined;
           setOpen(false);
         }}
+        onHandOff={() => setOpen(false)}
       />
+      <GameAccountNotice />
     </WalletModalContext.Provider>
   );
 }
