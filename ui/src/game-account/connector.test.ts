@@ -79,6 +79,9 @@ describe("GameAccountConnector silent restore", () => {
     expect(saveGameAccountOwner).not.toHaveBeenCalled();
     expect(setGameAccountIdentity).not.toHaveBeenCalled();
     await expect(connector.account()).rejects.toBeInstanceOf(GameAccountError);
+    // What the losing restore set up is torn down, so the next reload doesn't restore it.
+    expect(clearSavedGameAccountOwner).toHaveBeenCalled();
+    expect(runtime.disconnectGameAccount).toHaveBeenCalled();
 
     // The abandoned EVM connection later dropping must not disconnect the chosen wallet.
     call.onLost();
@@ -101,6 +104,24 @@ describe("GameAccountConnector silent restore", () => {
     await expect(restore.result).rejects.toBeInstanceOf(GameAccountError);
     // The losing restore leaves the picked connection in place.
     await expect(connector.account()).resolves.toMatchObject({ address: "0x0abc" });
+    // The picked Game Account keeps its connection and saved owner.
+    expect(runtime.disconnectGameAccount).not.toHaveBeenCalled();
+    expect(clearSavedGameAccountOwner).not.toHaveBeenCalled();
+  });
+
+  it("doesn't tear down a Game Account pick that is still running when a restore loses", async () => {
+    const connector = new GameAccountConnector();
+    connector.restoreNext();
+    const restore = await startConnect(connector);
+    connector.cancelRestore();
+    const pick = await startConnect(connector);
+
+    restore.call.resolve(CONNECTED);
+    await expect(restore.result).rejects.toBeInstanceOf(GameAccountError);
+    expect(runtime.disconnectGameAccount).not.toHaveBeenCalled();
+
+    pick.call.resolve(CONNECTED);
+    await expect(pick.result).resolves.toMatchObject({ account: "0x0abc" });
   });
 
   it("drops a connected Game Account when its EVM wallet goes away", async () => {

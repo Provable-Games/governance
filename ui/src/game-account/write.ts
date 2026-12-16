@@ -81,6 +81,29 @@ async function guardedWrite<T>(deps: OwnerWriteDeps<T>, details: UniversalDetail
   }
 }
 
+/**
+ * Makes `signer.signTransaction` throw, after the wallet answers, if the account it signs for is
+ * no longer the connected one. starknet.js submits right after signing, so this is the last point
+ * where a prompt answered after a disconnect or an account switch can be stopped.
+ */
+export function guardSignature(
+  signer: { signTransaction: (...args: never[]) => Promise<unknown> },
+  isCurrent: () => boolean,
+): void {
+  type Sign = (...args: unknown[]) => Promise<unknown>;
+  const sign = signer.signTransaction.bind(signer) as unknown as Sign;
+  const guarded: Sign = async (...args) => {
+    const signature = await sign(...args);
+    if (!isCurrent())
+      throw new GameAccountError(
+        "wallet-disconnected",
+        "Your Game Account was disconnected before this was sent, so nothing was sent.",
+      );
+    return signature;
+  };
+  signer.signTransaction = guarded as unknown as typeof signer.signTransaction;
+}
+
 /** The SDK's signing errors in plain words; anything else passes through unchanged. */
 export function friendlySigningError(error: unknown, owner: string): unknown {
   if (error instanceof SessionAccountError) {

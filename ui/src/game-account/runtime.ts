@@ -31,7 +31,7 @@ import { GAME_ACCOUNT_CHAIN_ID, GAME_ACCOUNT_RPC_URL, STRK_ADDRESS } from "./con
 import { GameAccountError } from "./errors";
 import { u256FromLimbs } from "./fees";
 import { isConnectedGameAccount, markGameAccountDeployed, showGameAccountNotice } from "./store";
-import { friendlySigningError, ownerWrite } from "./write";
+import { friendlySigningError, guardSignature, ownerWrite } from "./write";
 
 // Estimates arrive as the node gave them: `withMargins` adds the only padding.
 const provider = new RpcProvider({ nodeUrl: GAME_ACCOUNT_RPC_URL, resourceBoundsOverhead: false });
@@ -92,6 +92,9 @@ function gameAccount(connection: OwnerConnection): Account {
     owner: connection.owner,
     chainId: GAME_ACCOUNT_CHAIN_ID,
   });
+  // starknet.js sends as soon as the signature returns: re-check the account in between, so a
+  // prompt answered after a disconnect or switch sends nothing.
+  guardSignature(signer, () => isConnectedGameAccount(signer.account));
   const account = ownerAccount(provider, signer);
   const execute = account.execute.bind(account);
   account.execute = ((transactions: AllowArray<Call>, details: UniversalDetails = {}) => {

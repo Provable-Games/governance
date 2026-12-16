@@ -3,7 +3,8 @@ import { SessionAccountError } from "@provable-games/oz-session-account";
 import { GameAccountError } from "./errors";
 import { feeBound, toBounds, withMargins } from "./fees";
 import type { PlanReads } from "./plan";
-import { friendlySigningError, type OwnerWriteDeps, ownerWrite } from "./write";
+import { friendlySigningError, guardSignature, type OwnerWriteDeps, ownerWrite } from "./write";
+import { txErrorMessage } from "@/lib/tx";
 
 const ADDRESS = "0x068edebd53a30bb80e31555c4dfa6e01413b1d35ed7e741a0646d06b815fd0e2";
 const OWNER = "0x1111111111111111111111111111111111111111";
@@ -147,6 +148,53 @@ describe("ownerWrite concurrency", () => {
   it("frees the account after a refused or failed write", async () => {
     await rejection(ownerWrite(deps({}, { isDeployed: async () => false })));
     await expect(ownerWrite(deps())).resolves.toBe("0xtx");
+  });
+});
+
+describe("guardSignature", () => {
+  function signer(signature: string[]) {
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    const s = {
+      signTransaction: vi.fn(async (...args: unknown[]) => {
+        void args;
+        await answered; // the wallet prompt is open until the test answers it
+        return signature;
+      }),
+    };
+    return { s, answer };
+  }
+
+  it("passes the signature through while the account is still connected", async () => {
+    const { s, answer } = signer(["0x1", "0x2"]);
+    guardSignature(s, () => true);
+    const signing = s.signTransaction([], {});
+    answer();
+    await expect(signing).resolves.toEqual(["0x1", "0x2"]);
+  });
+
+  it("withholds a signature the wallet returns after the account was disconnected", async () => {
+    let current = true;
+    const { s, answer } = signer(["0x1", "0x2"]);
+    guardSignature(s, () => current);
+    const signing = s.signTransaction([], {});
+    current = false; // disconnected or switched while the prompt was open
+    answer();
+    const error = await rejection(signing);
+    expect(error).toBeInstanceOf(GameAccountError);
+    expect((error as GameAccountError).message).toMatch(/nothing was sent/);
+  });
+});
+
+describe("Game Account errors in the shared error text", () => {
+  it("are shown as written, not read as a wallet cancellation", () => {
+    const busy = new GameAccountError(
+      "unavailable",
+      "Another request from your Game Account is still open. Finish or cancel it in your wallet first.",
+    );
+    expect(txErrorMessage(busy)).toBe(busy.message);
+    // Control: a wallet's own rejection still reads as a cancellation.
+    expect(txErrorMessage(new Error("User rejected the request"))).not.toBe("User rejected the request");
   });
 });
 

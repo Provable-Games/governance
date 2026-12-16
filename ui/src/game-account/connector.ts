@@ -32,6 +32,8 @@ export class GameAccountConnector extends Connector {
   #restoreNext = false;
   /** Set when the player picks a wallet while a silent restore is still loading. */
   #restoreCancelled = false;
+  /** Picks (not restores) in progress: a losing restore must not tear down their connection. */
+  #picking = 0;
   #account?: AccountInterface;
 
   get id() {
@@ -69,15 +71,31 @@ export class GameAccountConnector extends Connector {
   async connect(): Promise<ConnectorData> {
     const restore = this.#restoreNext;
     this.#restoreNext = false;
-    const runtime = await loadRuntime();
-    const { owner, address, account } = await runtime.connectGameAccount(
-      restore ? "restore" : "pick",
-      savedGameAccountOwner(),
-      () => this.#lost(),
-    );
-    // Throw before `connect` is emitted or returned, so starknet-react keeps the chosen wallet.
-    if (restore && this.#restoreCancelled)
+    if (!restore) this.#picking += 1;
+    let connected: Awaited<ReturnType<Awaited<ReturnType<typeof loadRuntime>>["connectGameAccount"]>>;
+    let runtime: Awaited<ReturnType<typeof loadRuntime>>;
+    try {
+      runtime = await loadRuntime();
+      connected = await runtime.connectGameAccount(
+        restore ? "restore" : "pick",
+        savedGameAccountOwner(),
+        () => this.#lost(),
+      );
+    } finally {
+      if (!restore) this.#picking -= 1;
+    }
+    if (restore && this.#restoreCancelled) {
+      // The player chose another wallet. Unless they chose this Game Account (a pick is connected
+      // or still running), drop what the restore set up, its EVM connection and watcher and the
+      // saved owner, so the next reload doesn't bring back the wallet they replaced.
+      if (!this.#account && this.#picking === 0) {
+        clearSavedGameAccountOwner();
+        await runtime.disconnectGameAccount().catch(() => {});
+      }
+      // Throw before `connect` is emitted or returned, so starknet-react keeps the chosen wallet.
       throw new GameAccountError("unavailable", "Restore cancelled: another wallet was chosen.");
+    }
+    const { owner, address, account } = connected;
     this.#account = account;
     saveGameAccountOwner(owner);
     setGameAccountIdentity({ owner, address });

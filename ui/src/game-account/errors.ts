@@ -1,3 +1,5 @@
+import { AppError } from "@/lib/tx";
+
 /** A Game Account write refused before the wallet opened, or a connection problem, in plain words. */
 export type GameAccountErrorCode =
   | "not-deployed"
@@ -7,7 +9,9 @@ export type GameAccountErrorCode =
   | "wrong-wallet"
   | "unavailable";
 
-export class GameAccountError extends Error {
+// An AppError, so txErrorMessage shows these as written: they are ours, never a wallet's
+// rejection, even when the text says "cancel".
+export class GameAccountError extends AppError {
   readonly code: GameAccountErrorCode;
   constructor(code: GameAccountErrorCode, message: string, options?: { cause?: unknown }) {
     super(message, options);
