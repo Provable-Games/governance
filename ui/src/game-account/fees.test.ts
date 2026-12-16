@@ -14,6 +14,16 @@ describe("u256FromLimbs", () => {
     expect(() => u256FromLimbs([`0x${(1n << 128n).toString(16)}`, "0x0"])).toThrow();
     expect(() => u256FromLimbs(["not a number", "0x0"])).toThrow();
   });
+
+  it("refuses limbs that BigInt alone would read as numbers", () => {
+    for (const limb of ["", " ", "5", "0x", true, 1, 1n, null, undefined])
+      expect(() => u256FromLimbs(["0x0", limb])).toThrow();
+  });
+
+  it("accepts the largest u128 in both limbs", () => {
+    const max = `0x${"f".repeat(32)}`;
+    expect(u256FromLimbs([max, max])).toBe((1n << 256n) - 1n);
+  });
 });
 
 const estimate = toBounds({

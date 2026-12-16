@@ -20,21 +20,20 @@ import {
   type Account,
   type AccountInterface,
   type AllowArray,
-  BlockTag,
   type Call,
-  RpcProvider,
   type UniversalDetails,
 } from "starknet";
 
 import { connectOwner, disconnectOwner, type OwnerConnection, restoreOwner, watchOwner } from "./bridge";
-import { GAME_ACCOUNT_CHAIN_ID, GAME_ACCOUNT_RPC_URL, STRK_ADDRESS } from "./config";
+import { GAME_ACCOUNT_CHAIN_ID, STRK_ADDRESS } from "./config";
 import { GameAccountError } from "./errors";
 import { u256FromLimbs } from "./fees";
+import { createGameAccountProvider } from "./provider";
 import { isConnectedGameAccount, markGameAccountDeployed, showGameAccountNotice } from "./store";
 import { friendlySigningError, guardSignature, ownerWrite } from "./write";
 
-// Estimates arrive as the node gave them: `withMargins` adds the only padding.
-const provider = new RpcProvider({ nodeUrl: GAME_ACCOUNT_RPC_URL, resourceBoundsOverhead: false });
+// Every read, the estimate included, is at the pre-confirmed block (see provider.ts).
+const provider = createGameAccountProvider();
 
 export interface ConnectedGameAccount {
   owner: string;
@@ -105,9 +104,7 @@ function gameAccount(connection: OwnerConnection): Account {
         address,
         reads: {
           isDeployed: () => isAccountDeployed(provider, address),
-          // Pre-confirmed, not latest: Loot Survivor's session transactions share this nonce, and
-          // one still in the pre-confirmed block would otherwise make the estimate fail.
-          nonce: async () => BigInt(await provider.getNonceForAddress(address, BlockTag.PRE_CONFIRMED)),
+          nonce: async () => BigInt(await provider.getNonceForAddress(address)),
           // The owner signer answers an estimate with a placeholder signature: no wallet prompt.
           estimate: (nonce, tip) => account.estimateInvokeFee(calls, { tip, nonce }),
           strkBalance: () => strkBalance(address),

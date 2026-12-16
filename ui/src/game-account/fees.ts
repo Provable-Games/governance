@@ -87,10 +87,17 @@ export function withMargins(estimate: ResourceBounds): ResourceBounds {
 
 const U128_MAX = (1n << 128n) - 1n;
 
-/** A Cairo u256 from its two felts (low, high). Throws unless both are valid u128s. */
-export function u256FromLimbs(limbs: readonly string[]): bigint {
+const FELT_HEX = /^0x[0-9a-fA-F]{1,64}$/;
+
+/**
+ * A Cairo u256 from its two felts (low, high), as the RPC returns them: 0x-prefixed hex strings.
+ * Throws unless both are valid u128s. `BigInt` alone would read "", " " or `true` as numbers.
+ */
+export function u256FromLimbs(limbs: readonly unknown[]): bigint {
   if (limbs.length !== 2) throw new Error(`Expected a u256 as 2 felts, got ${limbs.length}`);
   const [low, high] = limbs.map((limb) => {
+    if (typeof limb !== "string" || !FELT_HEX.test(limb))
+      throw new Error(`u256 limb is not a hex felt: ${String(limb)}`);
     const value = BigInt(limb);
     if (value < 0n || value > U128_MAX) throw new Error(`u256 limb out of range: ${limb}`);
     return value;
