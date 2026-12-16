@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { GAME_ACCOUNT_CONNECTOR_ID } from "@/game-account/config";
 import { ETHEREUM_DIAMOND, gameAccountConnector } from "@/game-account/connector";
 import { chooserOrder } from "@/game-account/chooser";
+import { gameAccountIdentity } from "@/game-account/store";
 
 interface WalletModalProps {
   open: boolean;
@@ -77,6 +78,11 @@ export function WalletModal({ open, onOpenChange, onConnected, onHandOff }: Wall
     if (gameAccount) (onHandOff ?? (() => onOpenChange(false)))();
     try {
       await connectAsync({ connector });
+      // starknet-react switches connectors without disconnecting the old one: a Game Account that
+      // was connected (or restored while this dialog was open) would keep its identity, its EVM
+      // watcher and its saved owner. Release it once the new wallet is in.
+      if (!gameAccount && gameAccountIdentity())
+        void gameAccountConnector?.release().catch(() => {});
       if (onConnected) onConnected();
       else onOpenChange(false);
     } catch (err) {

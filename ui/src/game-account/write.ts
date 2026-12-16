@@ -20,12 +20,35 @@ export interface OwnerWriteDeps<T> {
   mapError(error: unknown): unknown;
 }
 
+// Accounts with a write between pricing and the wallet's answer. Two at once would price at the
+// same nonce, and the first to finish would clear the other's approval notice.
+const inFlight = new Set<string>();
+
+/**
+ * One write per account at a time: a second one while the first is still open is refused with a
+ * plain message and touches nothing.
+ */
+export async function ownerWrite<T>(deps: OwnerWriteDeps<T>, details: UniversalDetails = {}): Promise<T> {
+  const key = BigInt(deps.address).toString(16);
+  if (inFlight.has(key))
+    throw new GameAccountError(
+      "unavailable",
+      "Another request from your Game Account is still open. Finish or cancel it in your wallet first.",
+    );
+  inFlight.add(key);
+  try {
+    return await guardedWrite(deps, details);
+  } finally {
+    inFlight.delete(key);
+  }
+}
+
 /**
  * Notices from a write whose account is no longer connected are dropped (they would show another
  * account's funding address), and such a write never reaches the wallet. The approval notice is
  * cleared however signing ends, unless a newer account's notice has replaced it.
  */
-export async function ownerWrite<T>(deps: OwnerWriteDeps<T>, details: UniversalDetails = {}): Promise<T> {
+async function guardedWrite<T>(deps: OwnerWriteDeps<T>, details: UniversalDetails): Promise<T> {
   const notify = (notice?: GameAccountNotice) => {
     if (deps.isCurrent()) deps.notify(notice);
   };

@@ -85,6 +85,19 @@ export function withMargins(estimate: ResourceBounds): ResourceBounds {
   };
 }
 
+const U128_MAX = (1n << 128n) - 1n;
+
+/** A Cairo u256 from its two felts (low, high). Throws unless both are valid u128s. */
+export function u256FromLimbs(limbs: readonly string[]): bigint {
+  if (limbs.length !== 2) throw new Error(`Expected a u256 as 2 felts, got ${limbs.length}`);
+  const [low, high] = limbs.map((limb) => {
+    const value = BigInt(limb);
+    if (value < 0n || value > U128_MAX) throw new Error(`u256 limb out of range: ${limb}`);
+    return value;
+  });
+  return low + (high << 128n);
+}
+
 /**
  * Fri (1e-18 STRK) as STRK for display: two decimals from 1 STRK, else 3 significant digits.
  * Exact bigint arithmetic, rounded in the safe direction: "up" for a fee or an amount to send (so

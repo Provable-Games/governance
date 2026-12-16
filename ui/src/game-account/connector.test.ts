@@ -4,8 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const runtime = vi.hoisted(() => ({
   pending: [] as Array<{ resolve: (v: unknown) => void; onLost: () => void }>,
   connectGameAccount: vi.fn(),
+  disconnectGameAccount: vi.fn(async () => {}),
 }));
-vi.mock("./runtime", () => ({ connectGameAccount: runtime.connectGameAccount }));
+vi.mock("./runtime", () => ({
+  connectGameAccount: runtime.connectGameAccount,
+  disconnectGameAccount: runtime.disconnectGameAccount,
+}));
 vi.mock("./config", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./config")>()),
   isGameAccountEnabled: () => true,
@@ -19,7 +23,7 @@ vi.mock("./store", () => ({
 
 import { GameAccountConnector } from "./connector";
 import { GameAccountError } from "./errors";
-import { saveGameAccountOwner, setGameAccountIdentity } from "./store";
+import { clearSavedGameAccountOwner, saveGameAccountOwner, setGameAccountIdentity } from "./store";
 
 const CONNECTED = { owner: "0xowner", address: "0x0abc", account: { address: "0x0abc" } };
 
@@ -111,5 +115,42 @@ describe("GameAccountConnector silent restore", () => {
 
     expect(onDisconnect).toHaveBeenCalledOnce();
     await expect(connector.account()).rejects.toBeInstanceOf(GameAccountError);
+  });
+});
+
+describe("GameAccountConnector when another wallet takes over", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    runtime.pending = [];
+    runtime.connectGameAccount.mockImplementation(
+      (_mode: string, _owner: string, onLost: () => void) =>
+        new Promise((resolve) => runtime.pending.push({ resolve, onLost })),
+    );
+  });
+
+  it("release drops everything but emits no disconnect for the new wallet to hear", async () => {
+    const connector = new GameAccountConnector();
+    const onDisconnect = vi.fn();
+    connector.on("disconnect", onDisconnect);
+    const { result, call } = await startConnect(connector);
+    call.resolve(CONNECTED);
+    await result;
+
+    await connector.release();
+
+    expect(onDisconnect).not.toHaveBeenCalled();
+    expect(setGameAccountIdentity).toHaveBeenLastCalledWith(undefined);
+    expect(clearSavedGameAccountOwner).toHaveBeenCalled();
+    expect(runtime.disconnectGameAccount).toHaveBeenCalled();
+    await expect(connector.account()).rejects.toBeInstanceOf(GameAccountError);
+  });
+
+  it("disconnect still tells starknet-react", async () => {
+    const connector = new GameAccountConnector();
+    const onDisconnect = vi.fn();
+    connector.on("disconnect", onDisconnect);
+    await connector.disconnect();
+    expect(onDisconnect).toHaveBeenCalledOnce();
+    expect(clearSavedGameAccountOwner).toHaveBeenCalled();
   });
 });

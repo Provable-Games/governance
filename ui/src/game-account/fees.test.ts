@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { feeBound, formatStrk, toBounds, withMargins } from "./fees";
+import { feeBound, formatStrk, toBounds, u256FromLimbs, withMargins } from "./fees";
+
+describe("u256FromLimbs", () => {
+  it("joins a well-formed (low, high) pair", () => {
+    expect(u256FromLimbs(["0x5", "0x0"])).toBe(5n);
+    expect(u256FromLimbs(["0x0", "0x1"])).toBe(1n << 128n);
+  });
+
+  it("refuses an empty, truncated, overlong or out-of-range reply", () => {
+    expect(() => u256FromLimbs([])).toThrow();
+    expect(() => u256FromLimbs(["0x5"])).toThrow();
+    expect(() => u256FromLimbs(["0x5", "0x0", "0x0"])).toThrow();
+    expect(() => u256FromLimbs([`0x${(1n << 128n).toString(16)}`, "0x0"])).toThrow();
+    expect(() => u256FromLimbs(["not a number", "0x0"])).toThrow();
+  });
+});
 
 const estimate = toBounds({
   l1_gas: { max_amount: "0x0", max_price_per_unit: "0x2540be400" },

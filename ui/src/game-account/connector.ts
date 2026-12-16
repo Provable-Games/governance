@@ -97,14 +97,22 @@ export class GameAccountConnector extends Connector {
   }
 
   async disconnect() {
-    this.#account = undefined;
-    setGameAccountIdentity(undefined);
-    clearSavedGameAccountOwner();
     try {
-      await (await loadRuntime()).disconnectGameAccount();
+      await this.release();
     } finally {
       this.emit("disconnect");
     }
+  }
+
+  /**
+   * Another wallet took over: drop the Game Account (identity, EVM watcher and connection, saved
+   * owner) without emitting `disconnect`, which would reach the wallet that replaced it.
+   */
+  async release() {
+    this.#account = undefined;
+    setGameAccountIdentity(undefined);
+    clearSavedGameAccountOwner();
+    await (await loadRuntime()).disconnectGameAccount();
   }
 
   account(): Promise<AccountInterface> {

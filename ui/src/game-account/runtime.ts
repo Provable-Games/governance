@@ -29,6 +29,7 @@ import {
 import { connectOwner, disconnectOwner, type OwnerConnection, restoreOwner, watchOwner } from "./bridge";
 import { GAME_ACCOUNT_CHAIN_ID, GAME_ACCOUNT_RPC_URL, STRK_ADDRESS } from "./config";
 import { GameAccountError } from "./errors";
+import { u256FromLimbs } from "./fees";
 import { isConnectedGameAccount, markGameAccountDeployed, showGameAccountNotice } from "./store";
 import { friendlySigningError, ownerWrite } from "./write";
 
@@ -121,10 +122,12 @@ function gameAccount(connection: OwnerConnection): Account {
 }
 
 async function strkBalance(address: string): Promise<bigint> {
-  const [low = "0x0", high = "0x0"] = await provider.callContract({
-    contractAddress: STRK_ADDRESS,
-    entrypoint: "balance_of",
-    calldata: [address],
-  });
-  return BigInt(low) + (BigInt(high) << 128n);
+  // A malformed reply throws here, and the plan reports it as "try again", never as a balance.
+  return u256FromLimbs(
+    await provider.callContract({
+      contractAddress: STRK_ADDRESS,
+      entrypoint: "balance_of",
+      calldata: [address],
+    }),
+  );
 }

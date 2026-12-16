@@ -124,6 +124,32 @@ describe("ownerWrite", () => {
   });
 });
 
+describe("ownerWrite concurrency", () => {
+  it("refuses a second write while the first is open, and leaves the first's notice alone", async () => {
+    let finishFirst!: (tx: string) => void;
+    const first = deps({ execute: vi.fn(() => new Promise<string>((resolve) => (finishFirst = resolve))) });
+    const firstWrite = ownerWrite(first);
+    await vi.waitFor(() => expect(first.execute).toHaveBeenCalled());
+
+    const second = deps();
+    const error = await rejection(ownerWrite(second));
+    expect((error as GameAccountError).message).toMatch(/still open/);
+    expect(second.execute).not.toHaveBeenCalled();
+    expect(second.notify).not.toHaveBeenCalled();
+    expect(first.notify).toHaveBeenLastCalledWith({ kind: "approve", maxFeeFri: BOUND });
+
+    finishFirst("0xfirst");
+    await expect(firstWrite).resolves.toBe("0xfirst");
+    // Once it ends, the account can write again.
+    await expect(ownerWrite(deps())).resolves.toBe("0xtx");
+  });
+
+  it("frees the account after a refused or failed write", async () => {
+    await rejection(ownerWrite(deps({}, { isDeployed: async () => false })));
+    await expect(ownerWrite(deps())).resolves.toBe("0xtx");
+  });
+});
+
 describe("friendlySigningError", () => {
   it("maps the SDK's signing errors to plain words", () => {
     const mismatch = friendlySigningError(new SessionAccountError("owner-mismatch", "x"), OWNER);

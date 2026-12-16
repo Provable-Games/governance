@@ -181,8 +181,10 @@ export async function connectOwner(): Promise<OwnerConnection> {
 export async function restoreOwner(owner: string): Promise<OwnerConnection | undefined> {
   const b = await loadBridge();
   await settled(b);
-  const { address, isConnected } = getAccount(b.config);
-  if (!isConnected || address?.toLowerCase() !== owner.toLowerCase()) return undefined;
+  // `settled` also resolves on its timeout, and while wagmi is still reconnecting `isConnected` is
+  // true for the cached address alone. Only a confirmed connection counts.
+  const { address, status } = getAccount(b.config);
+  if (status !== "connected" || address?.toLowerCase() !== owner.toLowerCase()) return undefined;
   return { owner: owner.toLowerCase(), provider: transport(b) };
 }
 
