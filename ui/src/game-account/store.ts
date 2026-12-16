@@ -8,6 +8,11 @@ export interface GameAccountIdentity {
   address: string;
   /** Known once checked after connecting: undefined until then. */
   deployed?: boolean;
+  /**
+   * New for every connection, even a reconnect of the same owner: a write started on an earlier
+   * connection checks it, so a prompt answered after a disconnect never sends.
+   */
+  connection: symbol;
 }
 
 /** What the notice at the bottom of the screen shows. */
@@ -51,9 +56,8 @@ export const setGameAccountIdentity = (identity?: GameAccountIdentity) =>
   });
 export const gameAccountIdentity = () => state.identity;
 
-/** Whether `address` is the Game Account connected right now. */
-export const isConnectedGameAccount = (address: string) =>
-  sameAccount(state.identity?.address, address);
+/** Whether `connection` is the Game Account connection that is live right now. */
+export const isCurrentConnection = (connection: symbol) => state.identity?.connection === connection;
 export function markGameAccountDeployed(address: string, deployed: boolean) {
   if (state.identity?.address === address) set({ identity: { ...state.identity, deployed } });
 }

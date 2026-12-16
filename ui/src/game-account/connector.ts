@@ -95,10 +95,10 @@ export class GameAccountConnector extends Connector {
       // Throw before `connect` is emitted or returned, so starknet-react keeps the chosen wallet.
       throw new GameAccountError("unavailable", "Restore cancelled: another wallet was chosen.");
     }
-    const { owner, address, account } = connected;
+    const { owner, address, account, connection } = connected;
     this.#account = account;
     saveGameAccountOwner(owner);
-    setGameAccountIdentity({ owner, address });
+    setGameAccountIdentity({ owner, address, connection });
     const data = { account: address, chainId: BigInt(GAME_ACCOUNT_CHAIN_ID) };
     this.emit("connect", data);
     return data;

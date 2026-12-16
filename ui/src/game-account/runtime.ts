@@ -29,7 +29,7 @@ import { GAME_ACCOUNT_CHAIN_ID, STRK_ADDRESS } from "./config";
 import { GameAccountError } from "./errors";
 import { u256FromLimbs } from "./fees";
 import { createGameAccountProvider } from "./provider";
-import { isConnectedGameAccount, markGameAccountDeployed, showGameAccountNotice } from "./store";
+import { isCurrentConnection, markGameAccountDeployed, showGameAccountNotice } from "./store";
 import { friendlySigningError, guardSignature, ownerWrite } from "./write";
 
 // Every read, the estimate included, is at the pre-confirmed block (see provider.ts).
@@ -39,6 +39,8 @@ export interface ConnectedGameAccount {
   owner: string;
   address: string;
   account: AccountInterface;
+  /** This connection's token for the store: the account's writes are live only while it is. */
+  connection: symbol;
 }
 
 let stopWatching: (() => void) | undefined;
@@ -74,7 +76,8 @@ export async function connectGameAccount(
     (deployed) => markGameAccountDeployed(address, deployed),
     () => {},
   );
-  return { owner: connection.owner, address, account: gameAccount(connection) };
+  const token = Symbol("game-account-connection");
+  return { owner: connection.owner, address, account: gameAccount(connection, token), connection: token };
 }
 
 export async function disconnectGameAccount(): Promise<void> {
@@ -85,15 +88,16 @@ export async function disconnectGameAccount(): Promise<void> {
 }
 
 /** The owner's account, whose `execute` prices and checks the write before the wallet opens. */
-function gameAccount(connection: OwnerConnection): Account {
+function gameAccount(connection: OwnerConnection, token: symbol): Account {
   const signer = new OwnerSigner({
     wallet: connection.provider,
     owner: connection.owner,
     chainId: GAME_ACCOUNT_CHAIN_ID,
   });
-  // starknet.js sends as soon as the signature returns: re-check the account in between, so a
-  // prompt answered after a disconnect or switch sends nothing.
-  guardSignature(signer, () => isConnectedGameAccount(signer.account));
+  // starknet.js sends as soon as the signature returns: re-check the connection in between, so a
+  // prompt answered after a disconnect or switch sends nothing, even once the same owner is back.
+  const isCurrent = () => isCurrentConnection(token);
+  guardSignature(signer, isCurrent);
   const account = ownerAccount(provider, signer);
   const execute = account.execute.bind(account);
   account.execute = ((transactions: AllowArray<Call>, details: UniversalDetails = {}) => {
@@ -109,7 +113,7 @@ function gameAccount(connection: OwnerConnection): Account {
           estimate: (nonce, tip) => account.estimateInvokeFee(calls, { tip, nonce }),
           strkBalance: () => strkBalance(address),
         },
-        isCurrent: () => isConnectedGameAccount(address),
+        isCurrent,
         notify: showGameAccountNotice,
         markDeployed: (deployed) => markGameAccountDeployed(address, deployed),
         execute: (planned) => execute(calls, planned),

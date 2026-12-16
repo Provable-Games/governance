@@ -25,7 +25,12 @@ import { GameAccountConnector } from "./connector";
 import { GameAccountError } from "./errors";
 import { clearSavedGameAccountOwner, saveGameAccountOwner, setGameAccountIdentity } from "./store";
 
-const CONNECTED = { owner: "0xowner", address: "0x0abc", account: { address: "0x0abc" } };
+const CONNECTED = {
+  owner: "0xowner",
+  address: "0x0abc",
+  account: { address: "0x0abc" },
+  connection: Symbol("connection"),
+};
 
 /** Starts a connect and waits until it is parked inside the fake runtime. */
 async function startConnect(connector: GameAccountConnector) {
@@ -56,6 +61,12 @@ describe("GameAccountConnector silent restore", () => {
 
     await expect(result).resolves.toMatchObject({ account: "0x0abc" });
     expect(onConnect).toHaveBeenCalledOnce();
+    // The store gets this connection's own token, which the account's writes check.
+    expect(setGameAccountIdentity).toHaveBeenLastCalledWith({
+      owner: "0xowner",
+      address: "0x0abc",
+      connection: CONNECTED.connection,
+    });
   });
 
   it("gives way when the player picks a wallet before the restore finishes", async () => {

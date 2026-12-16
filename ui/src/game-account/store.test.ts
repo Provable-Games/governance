@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   gameAccountNotice,
-  isConnectedGameAccount,
+  markGameAccountDeployed,
+  isCurrentConnection,
   setGameAccountIdentity,
   showGameAccountNotice,
 } from "./store";
 
-const A = { owner: "0xaaaa", address: "0x0aaa" };
-const B = { owner: "0xbbbb", address: "0x0bbb" };
+const A = { owner: "0xaaaa", address: "0x0aaa", connection: Symbol("A") };
+const B = { owner: "0xbbbb", address: "0x0bbb", connection: Symbol("B") };
 const NEEDS_GAS = { kind: "needs-gas", address: A.address, neededFri: 2n, balanceFri: 1n } as const;
 
 describe("Game Account store", () => {
@@ -16,12 +17,27 @@ describe("Game Account store", () => {
     showGameAccountNotice(undefined);
   });
 
-  it("knows which account is connected, whatever the address padding", () => {
+  it("knows which connection is live", () => {
     setGameAccountIdentity(A);
-    expect(isConnectedGameAccount("0xaaa")).toBe(true);
-    expect(isConnectedGameAccount(B.address)).toBe(false);
+    expect(isCurrentConnection(A.connection)).toBe(true);
+    expect(isCurrentConnection(B.connection)).toBe(false);
     setGameAccountIdentity(undefined);
-    expect(isConnectedGameAccount(A.address)).toBe(false);
+    expect(isCurrentConnection(A.connection)).toBe(false);
+  });
+
+  it("treats a reconnect of the same owner as a new connection", () => {
+    setGameAccountIdentity(A);
+    setGameAccountIdentity(undefined);
+    const again = { ...A, connection: Symbol("A again") };
+    setGameAccountIdentity(again);
+    expect(isCurrentConnection(A.connection)).toBe(false);
+    expect(isCurrentConnection(again.connection)).toBe(true);
+  });
+
+  it("keeps the connection live when the account is marked deployed", () => {
+    setGameAccountIdentity(A);
+    markGameAccountDeployed(A.address, true);
+    expect(isCurrentConnection(A.connection)).toBe(true);
   });
 
   it("drops a notice when another account connects or the account disconnects", () => {

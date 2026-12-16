@@ -162,15 +162,18 @@ export async function connectOwner(): Promise<OwnerConnection> {
     await new Promise<void>((resolve, reject) => {
       stop = modal.subscribeState((state) => {
         if (state.open) return;
-        if (getAccount(config).isConnected) resolve();
+        // As in `restoreOwner`: while wagmi is still reconnecting, `isConnected` is true for a
+        // cached address alone. Only a confirmed connection counts.
+        if (getAccount(config).status === "connected") resolve();
         else reject(new GameAccountError("unavailable", "Wallet connection cancelled."));
       });
     });
   } finally {
     stop();
   }
-  const { address } = getAccount(config);
-  if (!address) throw new GameAccountError("unavailable", "No Ethereum wallet selected.");
+  const { address, status } = getAccount(config);
+  if (status !== "connected" || !address)
+    throw new GameAccountError("unavailable", "No Ethereum wallet selected.");
   return { owner: address.toLowerCase(), provider: transport(b) };
 }
 
