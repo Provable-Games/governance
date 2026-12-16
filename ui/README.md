@@ -14,7 +14,7 @@ A modern governance interface for the Survivor Governor contract built with Reac
 
 ### Prerequisites
 
-- Node.js 22 or newer with npm. `package-lock.json` is the only lockfile: Vercel, CI and the Docker image all install from it, so use npm rather than bun or yarn.
+- Node.js 22 or newer with npm. `package-lock.json` is the only lockfile: Vercel and CI both install from it, so use npm rather than bun or yarn.
 - A Starknet wallet (Argent or Braavos)
 
 ### Installation
