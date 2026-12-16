@@ -64,4 +64,11 @@ export const delegateProfiles: DelegateProfile[] = [
     avatar: "/avatars/lh_avatar.jpg",
     description: "Governance contributor",
   },
+  {
+    address:
+      "0x06f54416ab3202f6752ab16403d17f711c7e4386c12543e2bb52414d5b362c18",
+    name: "Await",
+    avatar: "/avatars/await_avatar.jpg",
+    description: "Provable Games team",
+  },
 ];
