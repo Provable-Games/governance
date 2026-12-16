@@ -39,7 +39,7 @@ export function GameAccountNotice() {
                 <p className="text-body-sm font-semibold text-fg">Approve in your wallet</p>
                 <p className="text-body-sm text-fg-2">
                   Your wallet shows a signing code, not the details of this transaction. Gas is
-                  paid from your Game Account: at most {formatStrk(notice.maxFeeFri)} STRK.
+                  paid from your Game Account: at most {formatStrk(notice.maxFeeFri, "up")} STRK.
                 </p>
               </>
             )}
@@ -47,8 +47,8 @@ export function GameAccountNotice() {
               <>
                 <p className="text-body-sm font-semibold text-fg">Your Game Account needs STRK for gas</p>
                 <p className="text-body-sm text-fg-2">
-                  This needs up to {formatStrk(notice.neededFri)} STRK and the account has{" "}
-                  {formatStrk(notice.balanceFri)}. Send STRK on Starknet to your Game Account, then
+                  This needs up to {formatStrk(notice.neededFri, "up")} STRK and the account has{" "}
+                  {formatStrk(notice.balanceFri, "down")}. Send STRK on Starknet to your Game Account, then
                   try again. Nothing was signed.
                 </p>
                 <CopyAddress address={notice.address} />
@@ -82,21 +82,35 @@ export function GameAccountNotice() {
 }
 
 function CopyAddress({ address }: { address: string }) {
-  const [copied, setCopied] = useState(false);
+  // "Copied" only after the clipboard accepted it: a funding address must never look copied when
+  // the clipboard still holds something else.
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   return (
     <div className="mt-2 flex items-center gap-2 rounded-md bg-bg/60 p-2">
-      <code className="min-w-0 flex-1 break-all font-mono text-caption text-fg">{address}</code>
+      {/* select-all: one tap selects the whole address for a manual copy. */}
+      <code className="min-w-0 flex-1 select-all break-all font-mono text-caption text-fg">{address}</code>
       <button
         type="button"
         onClick={async () => {
-          await navigator.clipboard.writeText(address).catch(() => undefined);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
+          try {
+            if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+            await navigator.clipboard.writeText(address);
+            setState("copied");
+            setTimeout(() => setState("idle"), 1500);
+          } catch {
+            setState("failed");
+          }
         }}
         className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-line-strong px-2.5 text-caption font-semibold text-fg hover:bg-raised"
       >
-        {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-        <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+        {state === "copied" ? (
+          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+        ) : (
+          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+        )}
+        <span aria-live="polite">
+          {state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy: select it" : "Copy"}
+        </span>
       </button>
     </div>
   );

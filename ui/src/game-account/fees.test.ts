@@ -21,8 +21,23 @@ describe("account-paid fee bounds", () => {
   });
 
   it("formats STRK for people", () => {
-    expect(formatStrk(0n)).toBe("0");
-    expect(formatStrk(4_290_000_000_000_000n)).toBe("0.00429");
-    expect(formatStrk(12_345_678_000_000_000_000n)).toBe("12.35");
+    expect(formatStrk(0n, "up")).toBe("0");
+    expect(formatStrk(4_290_000_000_000_000n, "up")).toBe("0.00429");
+    expect(formatStrk(12_345_678_000_000_000_000n, "up")).toBe("12.35");
+    expect(formatStrk(12_345_678_000_000_000_000n, "down")).toBe("12.34");
+    expect(formatStrk(1_234_567_000_000_000_000_000n, "down")).toBe("1,234.56");
+    expect(formatStrk(1n, "up")).toBe("0.000000000000000001");
+  });
+
+  it("never shows a fee below what is signed, or a balance above what is held", () => {
+    // Round to nearest showed both of these as 0.00429.
+    expect(formatStrk(4_294_000_000_000_000n, "up")).toBe("0.0043");
+    expect(formatStrk(4_294_000_000_000_000n, "down")).toBe("0.00429");
+    // One fri short of a bound still reads as less than the bound.
+    const bound = 4_290_000_000_000_001n;
+    expect(formatStrk(bound, "up")).toBe("0.0043");
+    expect(formatStrk(bound - 1n, "down")).toBe("0.00429");
+    // Rounding up can carry into the next digit.
+    expect(formatStrk(999_500_000_000_000n, "up")).toBe("0.001");
   });
 });

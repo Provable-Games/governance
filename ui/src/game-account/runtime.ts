@@ -15,12 +15,12 @@ import {
   isAccountDeployed,
   OwnerSigner,
   ownerAccount,
-  SessionAccountError,
 } from "@provable-games/oz-session-account";
 import {
   type Account,
   type AccountInterface,
   type AllowArray,
+  BlockTag,
   type Call,
   RpcProvider,
   type UniversalDetails,
@@ -29,8 +29,8 @@ import {
 import { connectOwner, disconnectOwner, type OwnerConnection, restoreOwner, watchOwner } from "./bridge";
 import { GAME_ACCOUNT_CHAIN_ID, GAME_ACCOUNT_RPC_URL, STRK_ADDRESS } from "./config";
 import { GameAccountError } from "./errors";
-import { planWrite } from "./plan";
-import { markGameAccountDeployed, showGameAccountNotice } from "./store";
+import { isConnectedGameAccount, markGameAccountDeployed, showGameAccountNotice } from "./store";
+import { friendlySigningError, ownerWrite } from "./write";
 
 // Estimates arrive as the node gave them: `withMargins` adds the only padding.
 const provider = new RpcProvider({ nodeUrl: GAME_ACCOUNT_RPC_URL, resourceBoundsOverhead: false });
@@ -93,34 +93,29 @@ function gameAccount(connection: OwnerConnection): Account {
   });
   const account = ownerAccount(provider, signer);
   const execute = account.execute.bind(account);
-  account.execute = (async (transactions: AllowArray<Call>, details: UniversalDetails = {}) => {
+  account.execute = ((transactions: AllowArray<Call>, details: UniversalDetails = {}) => {
     const calls = [transactions].flat();
     const address = signer.account;
-    const plan = await planWrite(
-      address,
+    return ownerWrite(
       {
-        isDeployed: () => isAccountDeployed(provider, address),
-        nonce: async () => BigInt(await provider.getNonceForAddress(address)),
-        // The owner signer answers an estimate with a placeholder signature: no wallet prompt.
-        estimate: (nonce, tip) => account.estimateInvokeFee(calls, { tip, nonce }),
-        strkBalance: () => strkBalance(address),
+        address,
+        reads: {
+          isDeployed: () => isAccountDeployed(provider, address),
+          // Pre-confirmed, not latest: Loot Survivor's session transactions share this nonce, and
+          // one still in the pre-confirmed block would otherwise make the estimate fail.
+          nonce: async () => BigInt(await provider.getNonceForAddress(address, BlockTag.PRE_CONFIRMED)),
+          // The owner signer answers an estimate with a placeholder signature: no wallet prompt.
+          estimate: (nonce, tip) => account.estimateInvokeFee(calls, { tip, nonce }),
+          strkBalance: () => strkBalance(address),
+        },
+        isCurrent: () => isConnectedGameAccount(address),
+        notify: showGameAccountNotice,
+        markDeployed: (deployed) => markGameAccountDeployed(address, deployed),
+        execute: (planned) => execute(calls, planned),
+        mapError: (error) => friendlySigningError(error, connection.owner),
       },
-      showGameAccountNotice,
-      (deployed) => markGameAccountDeployed(address, deployed),
+      details,
     );
-    showGameAccountNotice({ kind: "approve", maxFeeFri: plan.bound });
-    try {
-      return await execute(calls, {
-        ...details,
-        nonce: plan.nonce,
-        resourceBounds: plan.resourceBounds,
-        tip: plan.tip,
-      });
-    } catch (error) {
-      throw friendlySigningError(error, connection.owner);
-    } finally {
-      showGameAccountNotice(undefined);
-    }
   }) as Account["execute"];
   return account;
 }
@@ -132,26 +127,4 @@ async function strkBalance(address: string): Promise<bigint> {
     calldata: [address],
   });
   return BigInt(low) + (BigInt(high) << 128n);
-}
-
-function friendlySigningError(error: unknown, owner: string): unknown {
-  if (error instanceof SessionAccountError) {
-    if (error.code === "wallet-rejected")
-      return new GameAccountError("unavailable", "You cancelled the request in your wallet.", {
-        cause: error,
-      });
-    if (error.code === "owner-mismatch")
-      return new GameAccountError(
-        "wrong-wallet",
-        `Your wallet signed with another address. Switch back to ${owner} in your wallet and try again.`,
-        { cause: error },
-      );
-    if (error.code === "invalid-wallet-response")
-      return new GameAccountError(
-        "wrong-wallet",
-        "Your wallet didn't return a usable signature. Smart-contract wallets can't sign for a Game Account.",
-        { cause: error },
-      );
-  }
-  return error;
 }

@@ -35,13 +35,31 @@ function subscribe(listener: () => void) {
   };
 }
 
-export const setGameAccountIdentity = (identity?: GameAccountIdentity) => set({ identity });
+const sameAccount = (a?: string, b?: string) => {
+  try {
+    return a !== undefined && b !== undefined && BigInt(a) === BigInt(b);
+  } catch {
+    return false;
+  }
+};
+
+/** A notice belongs to the account that raised it: switching or disconnecting clears it. */
+export const setGameAccountIdentity = (identity?: GameAccountIdentity) =>
+  set({
+    identity,
+    notice: sameAccount(identity?.address, state.identity?.address) ? state.notice : undefined,
+  });
 export const gameAccountIdentity = () => state.identity;
+
+/** Whether `address` is the Game Account connected right now. */
+export const isConnectedGameAccount = (address: string) =>
+  sameAccount(state.identity?.address, address);
 export function markGameAccountDeployed(address: string, deployed: boolean) {
   if (state.identity?.address === address) set({ identity: { ...state.identity, deployed } });
 }
 
 export const showGameAccountNotice = (notice?: GameAccountNotice) => set({ notice });
+export const gameAccountNotice = () => state.notice;
 
 /** The connected Game Account, or undefined when another wallet (or none) is connected. */
 export function useGameAccountIdentity(): GameAccountIdentity | undefined {

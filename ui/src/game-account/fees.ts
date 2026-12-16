@@ -85,11 +85,20 @@ export function withMargins(estimate: ResourceBounds): ResourceBounds {
   };
 }
 
-/** Fri (1e-18 STRK) as STRK for display: two decimals from 1 STRK, else 3 significant digits. */
-export function formatStrk(fri: bigint): string {
+/**
+ * Fri (1e-18 STRK) as STRK for display: two decimals from 1 STRK, else 3 significant digits.
+ * Exact bigint arithmetic, rounded in the safe direction: "up" for a fee or an amount to send (so
+ * sending what's shown is enough), "down" for a balance (so it never looks like more than it is).
+ */
+export function formatStrk(fri: bigint, round: "up" | "down"): string {
   if (fri <= 0n) return "0";
-  const strk = Number(fri) / 1e18;
-  return strk >= 1
-    ? strk.toLocaleString("en-US", { maximumFractionDigits: 2 })
-    : strk.toLocaleString("en-US", { maximumSignificantDigits: 3 });
+  const digits = fri.toString().length;
+  const decimals = fri >= 10n ** 18n ? 2 : Math.min(18, 18 - digits + 3);
+  const unit = 10n ** BigInt(18 - decimals);
+  let scaled = fri / unit;
+  if (round === "up" && fri % unit !== 0n) scaled += 1n;
+  const text = scaled.toString().padStart(decimals + 1, "0");
+  const whole = text.slice(0, text.length - decimals).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const fraction = text.slice(text.length - decimals).replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole;
 }

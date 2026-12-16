@@ -87,7 +87,7 @@ export async function planWrite(
     notify({ kind: "needs-gas", address, neededFri: bound, balanceFri: balance });
     throw new GameAccountError(
       "needs-gas",
-      `Your Game Account needs STRK for gas: up to ${formatStrk(bound)} STRK, and it has ${formatStrk(balance)}. Send STRK on Starknet to your Game Account (${address.slice(0, 8)}…${address.slice(-6)}), then try again.`,
+      `Your Game Account needs STRK for gas: up to ${formatStrk(bound, "up")} STRK, and it has ${formatStrk(balance, "down")}. Send STRK on Starknet to your Game Account (${address.slice(0, 8)}…${address.slice(-6)}), then try again.`,
     );
   }
   return { nonce, resourceBounds, tip, bound };
