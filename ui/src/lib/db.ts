@@ -6,6 +6,23 @@ export function hexToDecimal(hex: string): string {
   return BigInt(hex).toString();
 }
 
+/** An HTTP error from the governance API; `status` tells 404 from outages. */
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(status: number, endpoint: string) {
+    super(
+      status === 404
+        ? "Not found"
+        : `The governance API returned ${status} for ${endpoint}`,
+    );
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export const isNotFound = (err: unknown) =>
+  err instanceof ApiError && err.status === 404;
+
 // Helper function to fetch from custom REST API
 async function fetchAPI<T>(
   endpoint: string,
@@ -25,7 +42,7 @@ async function fetchAPI<T>(
   });
 
   if (!response.ok) {
-    throw new Error(`API error: ${response.statusText}`);
+    throw new ApiError(response.status, endpoint);
   }
 
   return response.json();
@@ -124,27 +141,30 @@ export async function getVotesForProposal(proposalId: string) {
 export async function getProposalQueued(proposalId: string) {
   try {
     return await fetchAPI<ProposalQueued>(`/api/governance/proposals/${proposalId}/queued`);
-  } catch {
-    // Return null if proposal hasn't been queued (404)
-    return null;
+  } catch (err) {
+    // 404 means the proposal hasn't been queued; anything else is an outage.
+    if (isNotFound(err)) return null;
+    throw err;
   }
 }
 
 export async function getProposalExecuted(proposalId: string) {
   try {
     return await fetchAPI<ProposalExecuted>(`/api/governance/proposals/${proposalId}/executed`);
-  } catch {
-    // Return null if proposal hasn't been executed (404)
-    return null;
+  } catch (err) {
+    // 404 means the proposal hasn't been executed; anything else is an outage.
+    if (isNotFound(err)) return null;
+    throw err;
   }
 }
 
 export async function getProposalCanceled(proposalId: string) {
   try {
     return await fetchAPI<ProposalCanceled>(`/api/governance/proposals/${proposalId}/canceled`);
-  } catch {
-    // Return null if proposal hasn't been canceled (404)
-    return null;
+  } catch (err) {
+    // 404 means the proposal hasn't been canceled; anything else is an outage.
+    if (isNotFound(err)) return null;
+    throw err;
   }
 }
 
@@ -172,6 +192,15 @@ export async function getDelegationByAddress(address: string) {
     delegate: result.current_delegate,
     last_updated: null,
   };
+}
+
+/** Every delegate holding at least one vote, sorted by voting power (desc). */
+export async function getAllDelegates(minVotes: bigint = 10n ** 18n): Promise<TopDelegate[]> {
+  const all = await fetchAPI<DelegateRow[]>("/api/governance/delegates");
+  return all
+    .filter((d) => BigInt(d.current_votes) >= minVotes)
+    .map((d) => ({ ...d, votes: BigInt(d.current_votes).toString(), last_updated: null }))
+    .sort((a, b) => (BigInt(b.votes) > BigInt(a.votes) ? 1 : BigInt(b.votes) < BigInt(a.votes) ? -1 : 0));
 }
 
 export async function getTopDelegates(limit: number = 10, offset: number = 0, minVotes: string = "1000000000000000000"): Promise<TopDelegate[]> {

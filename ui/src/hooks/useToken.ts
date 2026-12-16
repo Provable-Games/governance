@@ -2,6 +2,7 @@ import { Contract, uint256 } from "starknet";
 import { useAccount, useProvider } from "@starknet-react/core";
 import TOKEN_ABI from "@/lib/abis/token";
 import { TOKEN_ADDRESS } from "@/lib/constants";
+import { waitForSuccess } from "@/lib/tx";
 import { formatTokenAmount } from "@/lib/utils/tokenUtils";
 
 export function useToken() {
@@ -127,7 +128,7 @@ export function useToken() {
 
     try {
       const tx = await contract.delegate(delegatee);
-      await provider.waitForTransaction(tx.transaction_hash);
+      await waitForSuccess(provider, tx.transaction_hash);
       return tx.transaction_hash;
     } catch (error) {
       console.error("Failed to delegate:", error);
@@ -236,7 +237,7 @@ export function useToken() {
     try {
       const amountUint256 = uint256.bnToUint256(amount);
       const tx = await contract.transfer(recipient, amountUint256);
-      await provider.waitForTransaction(tx.transaction_hash);
+      await waitForSuccess(provider, tx.transaction_hash);
       return tx.transaction_hash;
     } catch (error) {
       console.error("Failed to transfer:", error);

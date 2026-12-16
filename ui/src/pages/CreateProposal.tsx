@@ -20,6 +20,9 @@ import { useGovernor } from "@/hooks/useGovernor";
 import { useConfetti } from "@/hooks/useConfetti";
 import { type Call, hash } from "starknet";
 import { GOVERNANCE_PARAMS, DAO_TREASURY_ADDRESS } from "@/lib/constants";
+import { useGovernanceParams } from "@/hooks/useProposals";
+import { PageHeader } from "@/components/gov/Panel";
+import { formatPercent, formatSeconds, formatVotes } from "@/lib/format";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useAccount } from "@starknet-react/core";
@@ -29,17 +32,8 @@ import {
   parseTransferCalldata,
   parseApprovalCalldata,
 } from "@/lib/utils/callParsers";
-import {
-  isTransferCall,
-  isApprovalCall,
-  isEkuboMintCall,
-  isEkuboClearCall,
-  renderTransferCall,
-  renderApprovalCall,
-  renderEkuboMintCall,
-  renderEkuboClearCall,
-  renderGenericCall,
-} from "@/components/CallDisplays";
+import { CallCard } from "@/components/gov/CallCard";
+import { callKind } from "@/lib/calls";
 import { useToast } from "@/hooks/use-toast";
 import {
   isSimulationServiceError,
@@ -49,6 +43,8 @@ import {
 import { SimulationResults } from "@/components/SimulationResults";
 
 export function CreateProposal() {
+  // Read from the governor; the constants are the fallback if RPC fails.
+  const params = useGovernanceParams();
   const [description, setDescription] = useState("");
   const [calls, setCalls] = useState<Call[]>([]);
   const [isAddingCall, setIsAddingCall] = useState(false);
@@ -263,22 +259,18 @@ export function CreateProposal() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6">
-      {/* Header Section */}
-      <div className="main-container">
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-['Cinzel'] font-black text-[#FFE97F] mb-2 sm:mb-3 glow">
-          CREATE PROPOSAL
-        </h1>
-        <p className="text-gray-400 text-base sm:text-lg">
-          Submit a new governance proposal for community voting
-        </p>
-      </div>
+      <PageHeader
+        title="Create proposal"
+        description="Describe the change and the on-chain actions to run if it passes. Proposals can't be edited once submitted."
+        className="pb-2"
+      />
 
       {/* Description Section */}
-      <div className="main-container">
+      <div className="rounded-lg border border-line bg-surface p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0 mb-4">
           <div className="flex items-center gap-2">
-            <Scroll className="h-5 w-5 sm:h-6 sm:w-6 text-[#FFE97F]" />
-            <h2 className="text-xl sm:text-2xl font-['Cinzel'] font-bold text-white">
+            <Scroll className="h-5 w-5 sm:h-6 sm:w-6 text-gold" />
+            <h2 className="text-h2 text-fg">
               Proposal Description
             </h2>
           </div>
@@ -286,25 +278,25 @@ export function CreateProposal() {
             variant="outline"
             size="sm"
             onClick={() => setIsPreviewMode(!isPreviewMode)}
-            className="self-end sm:self-auto border-[rgb(8,62,34)] hover:bg-[rgba(255,233,127,0.1)] hover:border-[#FFE97F]"
+            className="self-end sm:self-auto border-line hover:bg-raised hover:border-gold"
           >
             {isPreviewMode ? (
               <>
                 <Edit3 className="mr-2 h-4 w-4" />
-                EDIT
+                Edit
               </>
             ) : (
               <>
                 <Eye className="mr-2 h-4 w-4" />
-                PREVIEW
+                Preview
               </>
             )}
           </Button>
         </div>
-        <p className="text-sm text-gray-400 mb-4">
+        <p className="text-sm text-fg-2 mb-4">
           Use markdown to provide a detailed description of your proposal. The
           first heading (a line starting with{" "}
-          <code className="text-[#FFE97F] bg-[rgba(0,0,0,0.5)] px-1 rounded">
+          <code className="text-gold bg-bg/60 px-1 rounded">
             #
           </code>
           ) becomes the proposal's title on cards and the detail page.
@@ -315,36 +307,36 @@ export function CreateProposal() {
               {/* Card title preview — shows exactly what will be used as the title */}
               {description &&
                 (previewTitle ? (
-                  <div className="rounded-lg border border-[#FFE97F]/50 bg-[rgba(255,233,127,0.05)] p-3">
-                    <p className="text-xs uppercase tracking-wider text-gray-400 mb-1">
+                  <div className="rounded-lg border border-gold/50 bg-gold/5 p-3">
+                    <p className="label mb-1">
                       Card title (from first{" "}
-                      <code className="text-[#FFE97F]">#</code> heading)
+                      <code className="text-gold">#</code> heading)
                     </p>
-                    <p className="font-['Cinzel'] font-bold text-lg text-[#FFE97F]">
+                    <p className="font-bold text-lg text-gold">
                       {previewTitle}
                     </p>
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 flex items-start gap-2">
-                    <AlertCircle className="h-4 w-4 text-amber-400 mt-0.5 flex-shrink-0" />
-                    <p className="text-xs text-amber-300">
-                      No <code className="text-amber-200">#</code> heading found.
+                  <div className="rounded-lg border border-warn/50 bg-warn/10 p-3 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-warn mt-0.5 flex-shrink-0" />
+                    <p className="text-xs text-warn">
+                      No <code className="text-warn">#</code> heading found.
                       This proposal will fall back to a generic title like{" "}
                       <span className="font-semibold">"Proposal 123"</span>. Add
                       a line starting with{" "}
-                      <code className="text-amber-200">#</code> to set a title.
+                      <code className="text-warn">#</code> to set a title.
                     </p>
                   </div>
                 ))}
-              <div className="min-h-[200px] p-4 bg-[rgba(0,0,0,0.3)] border-2 border-[rgb(8,62,34)] rounded-lg">
+              <div className="min-h-[200px] p-4 bg-bg/60 border-2 border-line rounded-lg">
                 {description ? (
-                  <div className="prose prose-invert prose-sm max-w-none prose-headings:text-[#FFE97F] prose-headings:font-['Cinzel'] prose-p:text-gray-300 prose-p:my-3 prose-ul:text-gray-300 prose-ol:text-gray-300 prose-li:my-1 prose-strong:text-white prose-code:text-[#FFE97F] prose-code:bg-[rgba(0,0,0,0.5)] prose-code:px-1 prose-code:rounded">
+                  <div className="prose prose-invert prose-sm max-w-none prose-headings:text-gold prose-headings:prose-p:text-fg-2 prose-p:my-3 prose-ul:text-fg-2 prose-ol:text-fg-2 prose-li:my-1 prose-strong:text-fg prose-code:text-gold prose-code:bg-bg/60 prose-code:px-1 prose-code:rounded">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
                       {description}
                     </ReactMarkdown>
                   </div>
                 ) : (
-                  <p className="text-gray-500 italic">
+                  <p className="text-fg-3 italic">
                     No description to preview. Write something in edit mode to
                     see the preview.
                   </p>
@@ -358,25 +350,25 @@ export function CreateProposal() {
 
 ## Summary
 Brief overview of what this proposal aims to achieve.`}
-              className="min-h-[200px] font-mono text-sm bg-[rgba(0,0,0,0.3)] border-[rgb(8,62,34)] focus:border-[#FFE97F]"
+              className="min-h-[200px] font-mono text-sm bg-bg/60 border-line focus:border-gold"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
           )}
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-fg-3">
             Markdown formatting is supported. Use the template above as a guide.
-            The first <code className="text-[#FFE97F]">#</code> heading is used
+            The first <code className="text-gold">#</code> heading is used
             as the title — switch to PREVIEW to see it.
           </p>
         </div>
       </div>
 
       {/* Execution Calls Section */}
-      <div className="main-container">
+      <div className="rounded-lg border border-line bg-surface p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0 mb-4">
           <div className="flex items-center gap-2">
-            <Code className="h-5 w-5 sm:h-6 sm:w-6 text-[#FFE97F]" />
-            <h2 className="text-xl sm:text-2xl font-['Cinzel'] font-bold text-white">
+            <Code className="h-5 w-5 sm:h-6 sm:w-6 text-gold" />
+            <h2 className="text-h2 text-fg">
               Execution Calls
             </h2>
           </div>
@@ -387,11 +379,11 @@ Brief overview of what this proposal aims to achieve.`}
               onClick={() => setInputMode("manual")}
               className={
                 inputMode === "manual"
-                  ? "btn-gold text-xs sm:text-sm"
-                  : "border-[rgb(8,62,34)] hover:bg-[rgba(255,233,127,0.1)] hover:border-[#FFE97F] text-xs sm:text-sm"
+                  ? "text-xs sm:text-sm"
+                  : "border-line hover:bg-raised hover:border-gold text-xs sm:text-sm"
               }
             >
-              MANUAL
+              Manual
             </Button>
             <Button
               variant={inputMode === "raw" ? "default" : "outline"}
@@ -399,15 +391,15 @@ Brief overview of what this proposal aims to achieve.`}
               onClick={() => setInputMode("raw")}
               className={
                 inputMode === "raw"
-                  ? "btn-gold text-xs sm:text-sm"
-                  : "border-[rgb(8,62,34)] hover:bg-[rgba(255,233,127,0.1)] hover:border-[#FFE97F] text-xs sm:text-sm"
+                  ? "text-xs sm:text-sm"
+                  : "border-line hover:bg-raised hover:border-gold text-xs sm:text-sm"
               }
             >
-              RAW JSON
+              Raw JSON
             </Button>
           </div>
         </div>
-        <p className="text-sm text-gray-400 mb-4">
+        <p className="text-sm text-fg-2 mb-4">
           {inputMode === "manual"
             ? "Define the contract calls that will be executed if this proposal passes"
             : "Paste raw call data in RPC format (as a JSON array)"}
@@ -416,11 +408,11 @@ Brief overview of what this proposal aims to achieve.`}
         <div className="space-y-4">
           {/* Raw JSON Input Mode */}
           {inputMode === "raw" && (
-            <div className="border-2 border-[#FFE97F]/50 rounded-lg p-6 space-y-4 bg-[rgba(255,233,127,0.05)]">
+            <div className="border-2 border-gold/50 rounded-lg p-6 space-y-4 bg-gold/5">
               <div className="space-y-2">
                 <Label
                   htmlFor="raw-calls"
-                  className="text-gray-300 uppercase text-xs tracking-wider"
+                  className="label"
                 >
                   Raw Call Data (JSON Array)
                 </Label>
@@ -436,11 +428,11 @@ Brief overview of what this proposal aims to achieve.`}
   "0x0",
   ...
 ]'
-                  className="min-h-[300px] font-mono text-sm bg-[rgba(0,0,0,0.3)] border-[rgb(8,62,34)] focus:border-[#FFE97F]"
+                  className="min-h-[300px] font-mono text-sm bg-bg/60 border-line focus:border-gold"
                   value={rawCallsInput}
                   onChange={(e) => setRawCallsInput(e.target.value)}
                 />
-                <div className="text-xs text-gray-500 space-y-1">
+                <div className="text-xs text-fg-3 space-y-1">
                   <p>
                     Format: [num_calls, target, selector, calldata_len,
                     ...calldata, ...]
@@ -456,16 +448,16 @@ Brief overview of what this proposal aims to achieve.`}
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button onClick={loadRawCalls} className="btn-gold">
-                  LOAD CALLS
+                <Button onClick={loadRawCalls} className="">
+                  Load calls
                 </Button>
                 {calls.length > 0 && (
                   <Button
                     variant="outline"
-                    className="border-red-900 text-red-400 hover:bg-red-900/20"
+                    className="border-against/40 text-against hover:bg-against/10"
                     onClick={() => setCalls([])}
                   >
-                    CLEAR ALL
+                    Clear all
                   </Button>
                 )}
               </div>
@@ -474,15 +466,15 @@ Brief overview of what this proposal aims to achieve.`}
 
           {/* Manual Input Mode */}
           {inputMode === "manual" && calls.length === 0 && !isAddingCall && (
-            <div className="text-center py-12 border-2 border-dashed border-[rgb(8,62,34)] rounded-lg">
-              <Code className="h-12 w-12 mx-auto mb-3 text-gray-600" />
-              <p className="text-gray-400 mb-4">No execution calls added yet</p>
+            <div className="text-center py-12 border-2 border-dashed border-line rounded-lg">
+              <Code className="h-12 w-12 mx-auto mb-3 text-fg-3" />
+              <p className="text-fg-2 mb-4">No execution calls added yet</p>
               <Button
                 onClick={() => setIsAddingCall(true)}
-                className="btn-gold"
+                className=""
               >
                 <Plus className="mr-2 h-4 w-4" />
-                ADD CALL
+                Add call
               </Button>
             </div>
           )}
@@ -494,21 +486,21 @@ Brief overview of what this proposal aims to achieve.`}
             return (
               <div
                 key={index}
-                className="border border-[rgb(8,62,34)] rounded-lg p-6 bg-[rgba(0,0,0,0.3)] space-y-4"
+                className="border border-line rounded-lg p-6 bg-bg/60 space-y-4"
               >
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-2">
-                    <Badge className="badge-gold">Call #{index + 1}</Badge>
+                    <Badge className="border-gold/40 bg-gold/15 text-gold">Call #{index + 1}</Badge>
                     <Badge
                       variant="outline"
-                      className="border-[#FFE97F] text-[#FFE97F]"
+                      className="border-gold text-gold"
                     >
                       {entrypointName}
                     </Badge>
                     {contractName && (
                       <Badge
                         variant="outline"
-                        className="border-purple-400 text-purple-400"
+                        className="border-info/60 text-info"
                       >
                         {contractName}
                       </Badge>
@@ -518,43 +510,38 @@ Brief overview of what this proposal aims to achieve.`}
                     variant="ghost"
                     size="sm"
                     onClick={() => removeCall(index)}
-                    className="hover:bg-red-900/20 hover:text-red-400"
+                    className="hover:bg-against/10 hover:text-against"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
 
                 {/* Render call display using shared components */}
-                {isTransferCall(call)
-                  ? renderTransferCall(call, index)
-                  : isApprovalCall(call)
-                    ? renderApprovalCall(call, index)
-                    : isEkuboMintCall(call)
-                      ? renderEkuboMintCall(call, index)
-                      : isEkuboClearCall(call)
-                        ? renderEkuboClearCall(call, index)
-                        : renderGenericCall(call, index)}
+                {/* Same card voters will see on the proposal page */}
+                <CallCard
+                  group={{ start: index, calls: [call], kind: callKind(call) }}
+                />
               </div>
             );
           })}
 
           {inputMode === "manual" && isAddingCall && (
-            <div className="border-2 border-[#FFE97F]/50 rounded-lg p-6 space-y-4 bg-[rgba(255,233,127,0.05)]">
-              <div className="font-['Cinzel'] font-bold text-lg text-[#FFE97F]">
+            <div className="border-2 border-gold/50 rounded-lg p-6 space-y-4 bg-gold/5">
+              <div className="font-bold text-lg text-gold">
                 New Call
               </div>
 
               <div className="space-y-2">
                 <Label
                   htmlFor="contract-address"
-                  className="text-gray-300 uppercase text-xs tracking-wider"
+                  className="label"
                 >
                   Contract Address
                 </Label>
                 <Input
                   id="contract-address"
                   placeholder="0x..."
-                  className="bg-[rgba(0,0,0,0.3)] border-[rgb(8,62,34)] focus:border-[#FFE97F]"
+                  className="bg-bg/60 border-line focus:border-gold"
                   value={newCall.contractAddress}
                   onChange={(e) =>
                     setNewCall({ ...newCall, contractAddress: e.target.value })
@@ -565,14 +552,14 @@ Brief overview of what this proposal aims to achieve.`}
               <div className="space-y-2">
                 <Label
                   htmlFor="entrypoint"
-                  className="text-gray-300 uppercase text-xs tracking-wider"
+                  className="label"
                 >
                   Function Entrypoint
                 </Label>
                 <Input
                   id="entrypoint"
                   placeholder="e.g., transfer, approve, mint"
-                  className="bg-[rgba(0,0,0,0.3)] border-[rgb(8,62,34)] focus:border-[#FFE97F]"
+                  className="bg-bg/60 border-line focus:border-gold"
                   value={newCall.entrypoint}
                   onChange={(e) =>
                     setNewCall({ ...newCall, entrypoint: e.target.value })
@@ -583,7 +570,7 @@ Brief overview of what this proposal aims to achieve.`}
               <div className="space-y-2">
                 <Label
                   htmlFor="calldata"
-                  className="text-gray-300 uppercase text-xs tracking-wider"
+                  className="label"
                 >
                   Calldata (Optional)
                 </Label>
@@ -596,18 +583,18 @@ Brief overview of what this proposal aims to achieve.`}
                         ? "For approve: spender_address, amount\nExample: 0x123..., 1000000000000000000"
                         : "Enter comma-separated values for calldata"
                   }
-                  className="font-mono text-sm bg-[rgba(0,0,0,0.3)] border-[rgb(8,62,34)] focus:border-[#FFE97F]"
+                  className="font-mono text-sm bg-bg/60 border-line focus:border-gold"
                   value={calldataInput}
                   onChange={(e) => setCalldataInput(e.target.value)}
                 />
                 {newCall.entrypoint.toLowerCase() === "transfer" && (
-                  <p className="text-xs text-[#FFE97F]">
+                  <p className="text-xs text-gold">
                     Transfer calls will automatically convert the amount to u256
                     format
                   </p>
                 )}
                 {newCall.entrypoint.toLowerCase() === "approve" && (
-                  <p className="text-xs text-blue-400">
+                  <p className="text-xs text-info">
                     Approval calls will automatically convert the amount to u256
                     format. Use max u256 for unlimited approval.
                   </p>
@@ -615,12 +602,12 @@ Brief overview of what this proposal aims to achieve.`}
               </div>
 
               <div className="flex gap-2">
-                <Button onClick={addCall} className="btn-gold">
-                  ADD CALL
+                <Button onClick={addCall} className="">
+                  Add call
                 </Button>
                 <Button
                   variant="outline"
-                  className="border-[rgb(8,62,34)] hover:bg-[rgba(255,233,127,0.1)] hover:border-[#FFE97F]"
+                  className="border-line hover:bg-raised hover:border-gold"
                   onClick={() => {
                     setIsAddingCall(false);
                     setNewCall({
@@ -631,7 +618,7 @@ Brief overview of what this proposal aims to achieve.`}
                     setCalldataInput("");
                   }}
                 >
-                  CANCEL
+                  Cancel
                 </Button>
               </div>
             </div>
@@ -640,37 +627,37 @@ Brief overview of what this proposal aims to achieve.`}
           {inputMode === "manual" && calls.length > 0 && !isAddingCall && (
             <Button
               variant="outline"
-              className="w-full border-[rgb(8,62,34)] hover:bg-[rgba(255,233,127,0.1)] hover:border-[#FFE97F] hover:text-[#FFE97F]"
+              className="w-full border-line hover:bg-raised hover:border-gold hover:text-gold"
               onClick={() => setIsAddingCall(true)}
             >
               <Plus className="mr-2 h-4 w-4" />
-              ADD ANOTHER CALL
+              Add another call
             </Button>
           )}
         </div>
       </div>
 
       {/* Preview & Submit Section */}
-      <div className="main-container">
+      <div className="rounded-lg border border-line bg-surface p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-4">
-          <FileText className="h-5 w-5 sm:h-6 sm:w-6 text-[#FFE97F]" />
-          <h2 className="text-xl sm:text-2xl font-['Cinzel'] font-bold text-white">
+          <FileText className="h-5 w-5 sm:h-6 sm:w-6 text-gold" />
+          <h2 className="text-h2 text-fg">
             Preview & Submit
           </h2>
         </div>
-        <p className="text-sm text-gray-400 mb-4">
+        <p className="text-sm text-fg-2 mb-4">
           Review your proposal before submitting it for voting
         </p>
 
         <div className="space-y-4">
-          <div className="rounded-lg border border-[rgb(8,62,34)] p-6 bg-[rgba(255,233,127,0.05)]">
+          <div className="rounded-lg border border-line p-6 bg-gold/5">
             <div className="flex items-start gap-3">
-              <AlertCircle className="h-6 w-6 text-[#FFE97F] mt-0.5 flex-shrink-0" />
+              <AlertCircle className="h-6 w-6 text-gold mt-0.5 flex-shrink-0" />
               <div className="space-y-2 text-sm">
-                <p className="font-['Cinzel'] font-bold text-white">
+                <p className="font-bold text-fg">
                   Before submitting:
                 </p>
-                <ul className="list-disc list-inside space-y-1 text-gray-400">
+                <ul className="list-disc list-inside space-y-1 text-fg-2">
                   <li>
                     Ensure you have enough tokens to meet the proposal threshold
                   </li>
@@ -687,37 +674,37 @@ Brief overview of what this proposal aims to achieve.`}
             </div>
           </div>
 
-          <div className="border-t border-[rgb(8,62,34)] pt-4 space-y-3">
+          <div className="border-t border-line pt-4 space-y-3">
             <div className="flex justify-between text-sm">
-              <span className="text-gray-500 uppercase tracking-wider">
-                Proposal Threshold:
+              <span className="text-fg-3">
+                Proposal threshold
               </span>
-              <span className="font-['Cinzel'] font-bold text-white">
-                {GOVERNANCE_PARAMS.PROPOSAL_THRESHOLD}
+              <span className="num font-semibold text-fg">
+                {params ? `${formatVotes(params.proposalThreshold)} votes` : GOVERNANCE_PARAMS.PROPOSAL_THRESHOLD}
               </span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-500 uppercase tracking-wider">
-                Voting Delay:
+              <span className="text-fg-3">
+                Voting delay
               </span>
-              <span className="font-['Cinzel'] font-bold text-white">
-                {GOVERNANCE_PARAMS.VOTING_DELAY}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-500 uppercase tracking-wider">
-                Voting Period:
-              </span>
-              <span className="font-['Cinzel'] font-bold text-white">
-                {GOVERNANCE_PARAMS.VOTING_PERIOD}
+              <span className="num font-semibold text-fg">
+                {params ? formatSeconds(params.votingDelay) : GOVERNANCE_PARAMS.VOTING_DELAY}
               </span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-500 uppercase tracking-wider">
-                Quorum Required:
+              <span className="text-fg-3">
+                Voting period
               </span>
-              <span className="font-['Cinzel'] font-bold text-white">
-                {GOVERNANCE_PARAMS.QUORUM_REQUIRED}
+              <span className="num font-semibold text-fg">
+                {params ? formatSeconds(params.votingPeriod) : GOVERNANCE_PARAMS.VOTING_PERIOD}
+              </span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-fg-3">
+                Quorum (For + Abstain)
+              </span>
+              <span className="num font-semibold text-fg">
+                {params?.quorumFraction ? `${formatPercent(params.quorumFraction)} of supply` : GOVERNANCE_PARAMS.QUORUM_REQUIRED}
               </span>
             </div>
           </div>
@@ -730,7 +717,7 @@ Brief overview of what this proposal aims to achieve.`}
             />
           )}
           {simulationServiceUnavailable && (
-            <div className="rounded-lg border border-[#FFE97F]/60 bg-[#FFE97F]/10 p-4 text-sm text-[#FFE97F]">
+            <div className="rounded-lg border border-gold/60 bg-gold/10 p-4 text-sm text-gold">
               Simulation service is unavailable. Review the calls carefully
               before submitting.
             </div>
@@ -739,26 +726,26 @@ Brief overview of what this proposal aims to achieve.`}
           {/* Simulate Button */}
           <Button
             variant="outline"
-            className="w-full border-2 border-[#FFE97F] bg-transparent hover:bg-[rgba(255,233,127,0.1)] text-[#FFE97F] text-lg py-6"
+            className="w-full border-2 border-gold bg-transparent hover:bg-raised text-gold text-lg py-6"
             disabled={calls.length === 0 || isSimulating}
             onClick={handleSimulate}
           >
             {isSimulating ? (
               <>
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                SIMULATING...
+                Simulating…
               </>
             ) : (
               <>
                 <PlayCircle className="mr-2 h-5 w-5" />
-                SIMULATE PROPOSAL
+                Simulate proposal
               </>
             )}
           </Button>
 
           {/* Submit Button */}
           <Button
-            className="w-full btn-gold text-lg py-6"
+            className="w-full text-lg py-6"
             disabled={!description || !isConnected}
             onClick={handleSubmit}
             title={
@@ -770,15 +757,15 @@ Brief overview of what this proposal aims to achieve.`}
             }
           >
             <Scroll className="mr-2 h-5 w-5" />
-            SUBMIT PROPOSAL
+            Submit proposal
           </Button>
           {!isConnected && (
-            <p className="text-sm text-[#FFE97F] text-center">
+            <p className="text-sm text-gold text-center">
               Please connect your wallet to submit a proposal
             </p>
           )}
           {isConnected && simulationFailed && (
-            <p className="text-sm text-[#FFE97F] text-center">
+            <p className="text-sm text-gold text-center">
               The simulation failed. You can still submit this proposal, but
               review the calls carefully before doing so.
             </p>

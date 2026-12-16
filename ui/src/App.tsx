@@ -5,6 +5,8 @@ import { ProposalDetail } from "@/pages/ProposalDetail";
 import { Delegates } from "@/pages/Delegates";
 import { CreateProposal } from "@/pages/CreateProposal";
 import { Treasury } from "@/pages/Treasury";
+import { NotFound } from "@/pages/NotFound";
+import { WalletModalProvider } from "@/components/WalletModalProvider";
 import {
   StarknetConfig,
   jsonRpcProvider,
@@ -52,6 +54,7 @@ function App() {
       connectors={connectors as unknown as Connector[]}
       explorer={voyager}
     >
+      <WalletModalProvider>
       <Router>
         <Routes>
           <Route path="/" element={<Layout />}>
@@ -60,9 +63,11 @@ function App() {
             <Route path="treasury" element={<Treasury />} />
             <Route path="delegates" element={<Delegates />} />
             <Route path="create" element={<CreateProposal />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </Router>
+      </WalletModalProvider>
       <Toaster />
     </StarknetConfig>
   );
