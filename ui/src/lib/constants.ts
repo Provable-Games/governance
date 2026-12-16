@@ -29,7 +29,7 @@ export const TREASURY_TOKENS: {
     symbol: "SURVIVOR",
     name: "Survivor",
     decimals: 18,
-    logo: "/images/survivor_token.png",
+    logo: "/images/survivor_token.webp",
   },
   {
     address:

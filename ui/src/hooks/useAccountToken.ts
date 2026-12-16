@@ -1,37 +1,29 @@
-import { useCallback, useEffect, useState } from "react";
-import { ACCOUNT_REFRESH_EVENT, readAccountTokenData, type AccountTokenData } from "@/lib/token";
+import { useCallback, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ACCOUNT_REFRESH_EVENT, readAccountTokenData } from "@/lib/token";
+import { normalizeAddress } from "@/lib/format";
+import { queryClient } from "@/lib/queryClient";
+
+const accountKey = (account: string) => ["account-token", normalizeAddress(account)] as const;
 
 /**
  * Balance, voting power and delegate for `account` (null while loading).
- * Data is stored with the account it was read for, so after a wallet switch
- * the previous account's numbers are never returned.
+ * The header and the page read the same account, so the read is shared.
  */
 export function useAccountToken(account: string | undefined) {
-  const [result, setResult] = useState<{ account: string; data: AccountTokenData | null; error: boolean } | null>(
-    null,
+  const query = useQuery(
+    {
+      queryKey: accountKey(account ?? "0x0"),
+      queryFn: () => readAccountTokenData(account!),
+      enabled: !!account,
+      staleTime: 30_000,
+    },
+    queryClient,
   );
-  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    if (!account) return;
-    let cancelled = false;
-    readAccountTokenData(account)
-      .then((d) => !cancelled && setResult({ account, data: d, error: false }))
-      .catch(
-        () =>
-          !cancelled &&
-          setResult((prev) => ({ account, data: prev?.account === account ? prev.data : null, error: true })),
-      );
-    return () => {
-      cancelled = true;
-    };
-  }, [account, attempt]);
-
-  const current = account && result?.account === account ? result : null;
-  const data = current?.data ?? null;
-  const error = current?.error ?? false;
-
-  const reload = useCallback(() => setAttempt((a) => a + 1), []);
+  const reload = useCallback(() => {
+    if (account) void queryClient.invalidateQueries({ queryKey: accountKey(account) });
+  }, [account]);
 
   // Any component can ask every reader to refresh after a delegation.
   useEffect(() => {
@@ -39,5 +31,7 @@ export function useAccountToken(account: string | undefined) {
     return () => window.removeEventListener(ACCOUNT_REFRESH_EVENT, reload);
   }, [reload]);
 
+  const data = account ? (query.data ?? null) : null;
+  const error = !!account && !query.data && query.isError;
   return { data, error, loading: !!account && !data && !error, reload };
 }
