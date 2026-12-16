@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import * as db from "@/lib/db";
 import { HIDDEN_PROPOSAL_IDS } from "@/lib/constants";
 import {
   readGovernanceParams,
-  readProposalChainData,
   readProposalsChainData,
   readVoterData,
   type GovernanceParams,
@@ -11,6 +11,21 @@ import {
   type VoterChainData,
 } from "@/lib/governor";
 import { buildSummary, type ProposalSummary } from "@/lib/proposals";
+import { queryClient } from "@/lib/queryClient";
+import {
+  STALE,
+  fetchExecutedFor,
+  fetchProposal,
+  fetchProposalCalls,
+  fetchProposalChainData,
+  fetchProposalExecuted,
+  fetchProposalVotes,
+  fetchProposals,
+  fetchVotesFor,
+  invalidateProposalData,
+  keys,
+  seedChainData,
+} from "@/lib/queries";
 
 /** Next time (ms) a governor state changes by itself: voting opens or closes. */
 export function nextBoundary(list: ProposalSummary[]): number | null {
@@ -70,79 +85,82 @@ function useRevalidate(summaries: ProposalSummary[] | null, attempts: number, re
   }, [reload]);
 }
 
+const toError = (err: unknown) => (err instanceof Error ? err : new Error(String(err)));
+
+interface ProposalListData {
+  proposals: ProposalSummary[];
+  chainUnavailable: boolean;
+}
+
+async function loadProposalList(): Promise<ProposalListData> {
+  const list = (await fetchProposals()).filter(
+    (p) => !HIDDEN_PROPOSAL_IDS.includes(p.proposal_id),
+  );
+  const ids = list.map((p) => p.proposal_id);
+
+  const [votesById, chain] = await Promise.all([
+    fetchVotesFor(ids),
+    readProposalsChainData(ids).catch(() => null),
+  ]);
+  if (chain) seedChainData(chain);
+
+  // Without a chain state we cannot tell which proposals executed, so ask the indexer.
+  const needExecuted = ids.filter((id) => {
+    const state = chain?.get(id)?.state ?? null;
+    return state === null || state === "Executed";
+  });
+  const executed = await fetchExecutedFor(needExecuted);
+
+  const proposals = list
+    .map((p) =>
+      buildSummary(
+        p,
+        votesById.get(p.proposal_id) ?? [],
+        chain?.get(p.proposal_id),
+        executed.get(p.proposal_id) ?? null,
+      ),
+    )
+    .sort((a, b) => b.voteStart - a.voteStart);
+  // Warn whenever any displayed status is estimated rather than read from the governor.
+  const chainUnavailable = proposals.some((s) => !s.status.fromChain);
+  return { proposals, chainUnavailable };
+}
+
 /**
  * All visible proposals, newest first, with on-chain state.
  *
- * Requests: 1 list + 1 votes call per proposal (API) + two sequential RPC
- * batches (every proposal's state/snapshot/deadline/eta, then quorum at the
- * snapshot for proposals past it) + an executed lookup for proposals
- * the chain reports as Executed or whose state couldn't be read.
+ * Requests on a cold load: the list, all votes and (if any proposal is
+ * executed) all executions from the API, plus one RPC batch for every
+ * proposal's state/timing/quorum. Older APIs without the aggregate
+ * endpoints get one votes/executed request per proposal instead. Results are
+ * cached, so returning to the page shows them at once and refreshes in the
+ * background when stale.
  */
 export function useProposalList() {
-  const [proposals, setProposals] = useState<ProposalSummary[] | null>(null);
-  const [error, setError] = useState<Error | null>(null);
-  const [chainUnavailable, setChainUnavailable] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [finished, setFinished] = useState(0);
-  // Once a list has loaded, a failed background reload keeps it on screen.
-  const loaded = useRef(false);
+  const query = useQuery(
+    {
+      queryKey: keys.proposalList,
+      queryFn: loadProposalList,
+      staleTime: STALE.votes,
+    },
+    queryClient,
+  );
 
-  useEffect(() => {
-    let cancelled = false;
-    setError(null);
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: keys.proposals });
+    invalidateProposalData();
+  }, []);
 
-    (async () => {
-      try {
-        const list = (await db.getProposals()).filter(
-          (p) => !HIDDEN_PROPOSAL_IDS.includes(p.proposal_id),
-        );
-        const ids = list.map((p) => p.proposal_id);
+  // Every finished load, failed ones included, re-arms the boundary timer.
+  useRevalidate(query.data?.proposals ?? null, query.dataUpdatedAt + query.errorUpdatedAt, reload);
 
-        const [votesById, chain] = await Promise.all([
-          Promise.all(ids.map((id) => db.getVotesForProposal(id))),
-          readProposalsChainData(ids).catch(() => null),
-        ]);
-
-        const executed = await Promise.all(
-          ids.map((id) => {
-            const state = chain?.get(id)?.state ?? null;
-            // Without a chain state we cannot tell, so ask the indexer.
-            return state === null || state === "Executed"
-              ? db.getProposalExecuted(id).catch(() => null)
-              : Promise.resolve(null);
-          }),
-        );
-
-        if (cancelled) return;
-        const summaries = list
-          .map((p, i) => buildSummary(p, votesById[i], chain?.get(p.proposal_id), executed[i]))
-          .sort((a, b) => b.voteStart - a.voteStart);
-        // Warn whenever any displayed status is estimated rather than read from the governor.
-        setChainUnavailable(summaries.some((s) => !s.status.fromChain));
-        setProposals(summaries);
-        loaded.current = true;
-      } catch (err) {
-        if (cancelled) return;
-        if (loaded.current) console.warn("Background proposal reload failed; keeping the loaded list", err);
-        else setError(err instanceof Error ? err : new Error(String(err)));
-      } finally {
-        if (!cancelled) setFinished((n) => n + 1);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
-
-  const reload = useCallback(() => setAttempt((a) => a + 1), []);
-  useRevalidate(proposals, finished, reload);
-
+  // A failed background reload keeps the loaded list: the error shows only with no data.
+  const error = query.data ? null : query.error ? toError(query.error) : null;
   return {
-    proposals,
-    loading: proposals === null && !error,
+    proposals: query.data?.proposals ?? null,
+    loading: !query.data && !error,
     error,
-    chainUnavailable,
+    chainUnavailable: query.data?.chainUnavailable ?? false,
     reload,
   };
 }
@@ -157,87 +175,67 @@ export interface ProposalDetailData {
   chain: ProposalChainData;
 }
 
+const NO_CHAIN: ProposalChainData = {
+  state: null,
+  snapshot: null,
+  deadline: null,
+  eta: null,
+  quorum: null,
+};
+
+async function loadProposalDetail(id: string): Promise<ProposalDetailData> {
+  const [proposal, calls, votes, executed, chainRead] = await Promise.all([
+    fetchProposal(id),
+    fetchProposalCalls(id),
+    fetchProposalVotes(id),
+    fetchProposalExecuted(id),
+    fetchProposalChainData(id).catch((): ProposalChainData => NO_CHAIN),
+  ]);
+  let chain = chainRead;
+  // A queued proposal always has an ETA on-chain; if that one read failed, use the indexed
+  // ProposalQueued ETA rather than none.
+  if (chain.state === "Queued" && !chain.eta) {
+    const queued = await db.getProposalQueued(id).catch(() => null);
+    const eta = Number(queued?.eta_seconds);
+    if (eta > 0) chain = { ...chain, eta };
+  }
+  const sortedVotes = [...votes].sort((a, b) =>
+    BigInt(b.weight) > BigInt(a.weight) ? 1 : BigInt(b.weight) < BigInt(a.weight) ? -1 : 0,
+  );
+  return {
+    summary: buildSummary(proposal, votes, chain, executed),
+    description: proposal.description,
+    calls: [...calls].sort((a, b) => a.call_index - b.call_index),
+    votes: sortedVotes,
+    executed,
+    chain,
+  };
+}
+
 /** One proposal with its calls, votes and on-chain state. */
 export function useProposalDetail(id: string | undefined) {
-  const [data, setData] = useState<ProposalDetailData | null>(null);
-  const [error, setError] = useState<Error | null>(null);
-  const [notFound, setNotFound] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [finished, setFinished] = useState(0);
-  // The id whose data is on screen; a failed background reload of it keeps it.
-  const loadedId = useRef<string | null>(null);
+  const hidden = !!id && HIDDEN_PROPOSAL_IDS.includes(id);
+  const query = useQuery(
+    {
+      queryKey: keys.proposalDetail(id ?? ""),
+      queryFn: () => loadProposalDetail(id!),
+      enabled: !!id && !hidden,
+      staleTime: STALE.chain,
+      // A missing proposal is final; anything else gets one retry.
+      retry: (count, err) => !db.isNotFound(err) && count < 1,
+    },
+    queryClient,
+  );
 
-  useEffect(() => {
-    if (!id) return;
-    let cancelled = false;
-    setError(null);
-    setNotFound(false);
+  const reload = useCallback(() => invalidateProposalData(id), [id]);
+  const summaries = useMemo(() => (query.data ? [query.data.summary] : null), [query.data]);
+  useRevalidate(summaries, query.dataUpdatedAt + query.errorUpdatedAt, reload);
 
-    (async () => {
-      try {
-        if (HIDDEN_PROPOSAL_IDS.includes(id)) {
-          setNotFound(true);
-          return;
-        }
-        const [proposal, calls, votes, executed, chainRead] = await Promise.all([
-          db.getProposalById(id),
-          db.getProposalCalls(id),
-          db.getVotesForProposal(id),
-          db.getProposalExecuted(id),
-          readProposalChainData(id).catch(
-            (): ProposalChainData => ({
-              state: null,
-              snapshot: null,
-              deadline: null,
-              eta: null,
-              quorum: null,
-            }),
-          ),
-        ]);
-        let chain = chainRead;
-        // A queued proposal always has an ETA on-chain; if that one read
-        // failed, use the indexed ProposalQueued ETA rather than none.
-        if (chain.state === "Queued" && !chain.eta) {
-          const queued = await db.getProposalQueued(id).catch(() => null);
-          const eta = Number(queued?.eta_seconds);
-          if (eta > 0) chain = { ...chain, eta };
-        }
-        if (cancelled) return;
-        const sortedVotes = [...votes].sort((a, b) =>
-          BigInt(b.weight) > BigInt(a.weight) ? 1 : BigInt(b.weight) < BigInt(a.weight) ? -1 : 0,
-        );
-        loadedId.current = id;
-        setData({
-          summary: buildSummary(proposal, votes, chain, executed),
-          description: proposal.description,
-          calls: [...calls].sort((a, b) => a.call_index - b.call_index),
-          votes: sortedVotes,
-          executed,
-          chain,
-        });
-      } catch (err) {
-        if (cancelled) return;
-        if (loadedId.current === id) {
-          console.warn("Background proposal reload failed; keeping the loaded page", err);
-        } else if (db.isNotFound(err)) setNotFound(true);
-        else setError(err instanceof Error ? err : new Error(String(err)));
-      } finally {
-        if (!cancelled) setFinished((n) => n + 1);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id, attempt]);
-
-  const reload = useCallback(() => setAttempt((a) => a + 1), []);
-  const summaries = useMemo(() => (data ? [data.summary] : null), [data]);
-  useRevalidate(summaries, finished, reload);
-
+  const notFound = hidden || (!query.data && db.isNotFound(query.error));
+  const error = query.data || notFound ? null : query.error ? toError(query.error) : null;
   return {
-    data,
-    loading: !data && !error && !notFound,
+    data: query.data ?? null,
+    loading: !query.data && !error && !notFound,
     error,
     notFound,
     reload,

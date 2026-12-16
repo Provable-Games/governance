@@ -3,7 +3,7 @@ import { useAccount, useProvider } from "@starknet-react/core";
 import TOKEN_ABI from "@/lib/abis/token";
 import { TOKEN_ADDRESS } from "@/lib/constants";
 import { waitForSuccess } from "@/lib/tx";
-import { formatTokenAmount } from "@/lib/utils/tokenUtils";
+import { formatTokenAmount } from "@/lib/utils/tokenFormat";
 
 export function useToken() {
   const { account, address } = useAccount();
