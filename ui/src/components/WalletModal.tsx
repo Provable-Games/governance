@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { GAME_ACCOUNT_CONNECTOR_ID } from "@/game-account/config";
-import { ETHEREUM_DIAMOND } from "@/game-account/connector";
+import { ETHEREUM_DIAMOND, gameAccountConnector } from "@/game-account/connector";
 import { chooserOrder } from "@/game-account/chooser";
 
 interface WalletModalProps {
@@ -68,6 +68,8 @@ export function WalletModal({ open, onOpenChange, onConnected, onHandOff }: Wall
 
   const handleConnect = async (connector: Connector) => {
     const gameAccount = isGameAccount(connector);
+    // A choice made here wins over a silent Game Account restore that hasn't finished.
+    gameAccountConnector?.cancelRestore();
     setPending(connector.id);
     setError(null);
     // AppKit's modal can't take clicks or focus while this dialog holds them: hand over first.

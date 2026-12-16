@@ -60,6 +60,42 @@ describe("planWrite: before the wallet opens", () => {
     );
   });
 
+  it("says the write would fail when the node reports an execution error without a reason", async () => {
+    const executionError = Object.assign(new Error("RPC: starknet_estimateFee ... 41: Transaction execution error"), {
+      code: 41,
+    });
+    const error = await refusal(
+      planWrite(ADDRESS, reads({ estimate: async () => Promise.reject(executionError) }), vi.fn()),
+    );
+    expect(error.message).toBe("This transaction would fail, so your wallet wasn't asked to sign it.");
+  });
+
+  it("asks to try again, not 'would fail', when the node is unreachable or erroring", async () => {
+    for (const outage of [
+      new Error("fetch failed"),
+      Object.assign(new Error("RPC: starknet_estimateFee ... 429 Too Many Requests"), { code: 429 }),
+      Object.assign(new Error("RPC: starknet_estimateFee ... -32603: Internal error"), { code: -32603 }),
+    ]) {
+      const error = await refusal(
+        planWrite(ADDRESS, reads({ estimate: async () => Promise.reject(outage) }), vi.fn()),
+      );
+      expect(error.code).toBe("cannot-price");
+      expect(error.message).toBe("Couldn't price this transaction. Try again.");
+      expect(error.cause).toBe(outage);
+    }
+  });
+
+  it("turns a failed nonce or balance read into 'try again' instead of a raw RPC error", async () => {
+    const down = () => Promise.reject(new Error("fetch failed: ECONNRESET at a very long RPC url ..."));
+    for (const overrides of [{ nonce: down }, { strkBalance: down }]) {
+      const notify = vi.fn();
+      const error = await refusal(planWrite(ADDRESS, reads(overrides), notify));
+      expect(error.message).toBe("Couldn't price this transaction. Try again.");
+      // No needs-gas notice for a balance we couldn't read.
+      expect(notify).not.toHaveBeenCalledWith(expect.objectContaining({ kind: "needs-gas" }));
+    }
+  });
+
   it("refuses when the account's STRK can't cover the fee bound, naming the address", async () => {
     const notify = vi.fn();
     const error = await refusal(

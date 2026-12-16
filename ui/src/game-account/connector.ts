@@ -30,6 +30,8 @@ interface ConnectorData {
 
 export class GameAccountConnector extends Connector {
   #restoreNext = false;
+  /** Set when the player picks a wallet while a silent restore is still loading. */
+  #restoreCancelled = false;
   #account?: AccountInterface;
 
   get id() {
@@ -52,6 +54,16 @@ export class GameAccountConnector extends Connector {
   /** The next `connect` restores the saved owner silently instead of opening the wallet chooser. */
   restoreNext() {
     this.#restoreNext = true;
+    this.#restoreCancelled = false;
+  }
+
+  /**
+   * The player chose a wallet, so a silent restore still in flight must not take over. A restore
+   * can take seconds (the runtime chunk, then the EVM wallet), and when it resolved starknet-react
+   * would switch to the Game Account over the wallet the player picked.
+   */
+  cancelRestore() {
+    this.#restoreCancelled = true;
   }
 
   async connect(): Promise<ConnectorData> {
@@ -63,6 +75,9 @@ export class GameAccountConnector extends Connector {
       savedGameAccountOwner(),
       () => this.#lost(),
     );
+    // Throw before `connect` is emitted or returned, so starknet-react keeps the chosen wallet.
+    if (restore && this.#restoreCancelled)
+      throw new GameAccountError("unavailable", "Restore cancelled: another wallet was chosen.");
     this.#account = account;
     saveGameAccountOwner(owner);
     setGameAccountIdentity({ owner, address });
@@ -73,6 +88,9 @@ export class GameAccountConnector extends Connector {
 
   /** The Ethereum wallet disconnected or switched address: drop the Game Account with it. */
   #lost() {
+    // Only a connected Game Account can be lost: a cancelled restore must not disconnect the wallet
+    // the player chose instead.
+    if (!this.#account) return;
     this.#account = undefined;
     setGameAccountIdentity(undefined);
     this.emit("disconnect");

@@ -19,6 +19,16 @@ export class GameAccountError extends Error {
 export const isGameAccountError = (error: unknown): error is GameAccountError =>
   error instanceof GameAccountError;
 
+/**
+ * Whether an estimate failed because the transaction itself fails: a revert, or the node's
+ * CONTRACT_ERROR (40) or TRANSACTION_EXECUTION_ERROR (41). Anything else (unreachable node, 429,
+ * 5xx, timeout) says nothing about the transaction.
+ */
+export function isExecutionFailure(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  return code === 40 || code === 41 || revertReason(error) !== undefined;
+}
+
 /** The first readable Cairo short string in a revert, e.g. "GOV: already voted". */
 export function revertReason(error: unknown): string | undefined {
   const text = error instanceof Error ? error.message : String(error);

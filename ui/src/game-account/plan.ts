@@ -1,6 +1,6 @@
 // The checks an owner-signed, account-paid write passes before the wallet opens, with its reads
 // injected so every branch is testable without a node or a wallet.
-import { GameAccountError, revertReason } from "./errors";
+import { GameAccountError, isExecutionFailure, revertReason } from "./errors";
 import { feeBound, formatStrk, GAME_ACCOUNT_TIP_FRI, type ResourceBounds, toBounds, withMargins } from "./fees";
 import type { GameAccountNotice } from "./store";
 
@@ -20,6 +20,18 @@ export interface WritePlan {
   tip: bigint;
   /** The most the write may charge, in fri. */
   bound: bigint;
+}
+
+const cannotPrice = (cause: unknown) =>
+  new GameAccountError("cannot-price", "Couldn't price this transaction. Try again.", { cause });
+
+/** A read the plan needs: if it fails, the player sees "try again", not a raw RPC error. */
+async function read<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    throw cannotPrice(error);
+  }
 }
 
 /**
@@ -52,11 +64,13 @@ export async function planWrite(
     );
   }
   const tip = GAME_ACCOUNT_TIP_FRI;
-  const nonce = await reads.nonce();
+  const nonce = await read(reads.nonce);
   let estimate: Awaited<ReturnType<PlanReads["estimate"]>>;
   try {
     estimate = await reads.estimate(nonce, tip);
   } catch (error) {
+    // Say "would fail" only when the node said so; an outage is just "try again".
+    if (!isExecutionFailure(error)) throw cannotPrice(error);
     const reason = revertReason(error);
     throw new GameAccountError(
       "cannot-price",
@@ -68,7 +82,7 @@ export async function planWrite(
     throw new GameAccountError("cannot-price", "Couldn't price this transaction in STRK. Try again.");
   const resourceBounds = withMargins(toBounds(estimate.resourceBounds));
   const bound = feeBound(resourceBounds, tip);
-  const balance = await reads.strkBalance();
+  const balance = await read(reads.strkBalance);
   if (balance < bound) {
     notify({ kind: "needs-gas", address, neededFri: bound, balanceFri: balance });
     throw new GameAccountError(
