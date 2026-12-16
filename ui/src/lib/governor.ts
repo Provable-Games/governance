@@ -32,7 +32,7 @@ function call(entrypoint: string, calldata: string[] = []) {
   });
 }
 
-const u256 = (r: string[]) => BigInt(r[0] ?? 0) + (BigInt(r[1] ?? 0) << 128n);
+export const u256 = (r: string[]) => BigInt(r[0] ?? 0) + (BigInt(r[1] ?? 0) << 128n);
 const num = (r: string[]) => Number(BigInt(r[0] ?? 0));
 
 export interface ProposalChainData {
@@ -47,7 +47,7 @@ export interface ProposalChainData {
   quorum: bigint | null;
 }
 
-function decodeState(r: string[]): ChainState | null {
+export function decodeState(r: string[]): ChainState | null {
   const i = num(r);
   return CHAIN_STATES[i] ?? null;
 }

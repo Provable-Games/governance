@@ -13,7 +13,7 @@ import {
 import { buildSummary, type ProposalSummary } from "@/lib/proposals";
 
 /** Next time (ms) a governor state changes by itself: voting opens or closes. */
-function nextBoundary(list: ProposalSummary[]): number | null {
+export function nextBoundary(list: ProposalSummary[]): number | null {
   let next: number | null = null;
   for (const p of list) {
     const k = p.status.kind;
