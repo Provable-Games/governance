@@ -18,7 +18,7 @@ It funds four concrete deliverables:
 ## What the last grant delivered
 
 - **Dungeon migration: done.** Commit-reveal randomness replaced Cartridge's VRF on 29 August, and the paymaster is optional.
-- **Gas: done.** Gameplay gas was $0.03 per game on 16 December, against a $0.20 target.
+- **Gas: done, and beat the target.** Gameplay gas was **$0.03 per game** on 16 December, 85% below the $0.20 target and down from about $0.35 in August.
 - **Beasts V3: done.** 86,082 V2 Beasts were airdropped 1:1, and Beast Mode has minted V3 since 3 November.
 - **Arcade Account: changed course.** It became the Game Account, built on OpenZeppelin and now in external audit. Deliverable 2 extends it with passkeys.
 - **NFT AMM: done.** A Sudoswap-style AMM with the 5% DAO royalty is live in the game's market.

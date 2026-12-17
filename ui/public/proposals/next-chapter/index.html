@@ -182,7 +182,13 @@
                 </thead>
                 <tbody>
                   <tr><td>Migrate the dungeons to the next-generation stack, with the paymaster optional</td><td><strong>Done.</strong> The dungeons moved to a commit-reveal stack on 29 August. Randomness now comes from a later block hash instead of Cartridge&rsquo;s VRF, and players pay their own gas by default, with sponsorship kept for campaigns.</td></tr>
-                  <tr><td>Reduce gas to $0.20 per game</td><td><strong>Done.</strong> Gameplay gas was $0.03 per game on 16 December, down from about $0.35 in August. Settling a game adds one more transaction, measured from about $0.035 in November.</td></tr>
+                  <tr><td>Reduce gas to $0.20 per game</td><td><strong>Done, and beat the target.</strong> Gameplay gas was <span class="win">$0.03 per game</span> on 16 December: 85% below the $0.20 target, down from about $0.35 in August. Settling a game adds one more transaction, measured from about $0.035 in November.
+                    <div class="gas-meter" role="img" aria-label="Gameplay gas per game: $0.35 in August, $0.20 target, $0.03 on 16 December">
+                      <div class="gm-row"><span>August</span><span class="gm-track"><span class="gm-bar gm-was" style="width:100%"></span></span><b>$0.35</b></div>
+                      <div class="gm-row"><span>Target</span><span class="gm-track"><span class="gm-bar gm-target" style="width:57%"></span></span><b>$0.20</b></div>
+                      <div class="gm-row gm-now"><span>16 Dec</span><span class="gm-track"><span class="gm-bar" style="width:8.6%"></span></span><b>$0.03</b></div>
+                    </div>
+                  </td></tr>
                   <tr><td>Beasts V3, with a 1:1 airdrop to V2 holders</td><td><strong>Done.</strong> Beasts V3 is live on mainnet. 86,082 V2 Beasts were airdropped 1:1 alongside the 75 Genesis Beasts, Beast Mode has minted V3 since 3 November, and new species such as Tiddy Mun and Black Shuck have joined the one collection.</td></tr>
                   <tr><td>Arcade Account for existing EVM wallets</td><td><strong>Changed course.</strong> It became the Game Account: a session account built on OpenZeppelin&rsquo;s open-source contracts and controlled by an EVM wallet. It is live in Beast Mode and the Abstract dungeon, and version 1.0.0 is in external audit. Deliverable 2 extends it with passkeys.</td></tr>
                   <tr><td>NFT AMM and Beast buyback pools</td><td><strong>Done.</strong> A Starknet port of Sudoswap&rsquo;s AMM is live and built into the game&rsquo;s market. It honours the Beasts&rsquo; 5% royalty to the DAO. Buyback pools for the original 75 Beasts opened on 1&ndash;2 December.</td></tr>

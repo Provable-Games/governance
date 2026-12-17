@@ -1301,3 +1301,60 @@ h2 {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Gas row: how far under the target gameplay gas landed */
+.ledger .win {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.gas-meter {
+  margin-top: 12px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-family: var(--mono);
+  color: var(--fg-3);
+}
+
+.gm-row {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr) 3.5em;
+  align-items: center;
+  gap: 10px;
+}
+
+.gm-row b {
+  font-weight: 500;
+  text-align: right;
+  color: var(--fg-2);
+}
+
+.gm-track {
+  height: 8px;
+  background: var(--raised);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.gm-bar {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--green);
+}
+
+.gm-was {
+  background: var(--line-strong);
+}
+
+.gm-target {
+  background: repeating-linear-gradient(-45deg, var(--gold-muted) 0 3px, rgb(217 196 99 / 0.35) 3px 7px);
+}
+
+.gm-now,
+.gm-now b {
+  color: var(--green);
+  font-weight: 600;
+}
