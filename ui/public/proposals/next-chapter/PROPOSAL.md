@@ -20,7 +20,7 @@ It funds four concrete deliverables:
 - **Dungeon migration: done.** Commit-reveal randomness replaced Cartridge's VRF on 29 August, and the paymaster is optional.
 - **Gas: done, and beat the target.** A full game costs about **$0.065** in gas, about 68% below the $0.20 target and down from about $0.35 in August: $0.03 of gameplay (16 December) plus about $0.035 to settle the game.
 - **Beasts V3: done.** 86,082 V2 Beasts were airdropped 1:1, and Beast Mode has minted V3 since 3 November.
-- **Arcade Account: changed course.** It became the Game Account, built on OpenZeppelin and now in external audit. Deliverable 2 extends it with passkeys.
+- **Arcade Account: done.** It shipped as the Game Account, an EVM-controlled session account built on OpenZeppelin, live in Beast Mode and the Abstract dungeon, with v1.0.0 in external audit. Deliverable 2 extends it with passkeys.
 - **NFT AMM: done.** A Sudoswap-style AMM with the 5% DAO royalty is live in the game's market.
 - **Marketing: in progress.** Community dungeons ran with Ronkeverse and the Loot and Abstract dungeons.
 
