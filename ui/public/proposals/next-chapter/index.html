@@ -44,7 +44,7 @@
             This proposal funds Provable Labs to build a persistent Loot Survivor
             world, and the open infrastructure that keeps it running without any
             single operator: passkey accounts, an onchain name registry and
-            verifiable randomness that anyone can run.
+            open game enclaves that anyone can run.
           </p>
         </div>
         <figure class="hero-figure" aria-hidden="true">
@@ -99,7 +99,7 @@
               <li>The DAO's share of Loot Survivor Online revenue (section 05)</li>
               <li>Starknet Foundation support, and what it covers (sections 05 and 08)</li>
               <li>Re-check the treasury figures on the day of submission (hero and section 06)</li>
-              <li>Whether to include the VRF operator pilot grant (deliverable 4)</li>
+              <li>Whether to include the enclave operator pilot grant (deliverable 4)</li>
               <li>The enclave figures from the Sepolia demo (deliverable 4)</li>
             </ul>
           </aside>
@@ -156,10 +156,10 @@
                 </a>
               </li>
               <li>
-                <a href="#vrf">
+                <a href="#enclaves">
                   <img src="/proposals/next-chapter/img/vrf.webp" alt="" width="320" height="320" loading="lazy" />
-                  <strong><span class="pillar-n">4.</span> Open VRF</strong>
-                  <span class="pillar-text">Randomness from enclaves anyone can run, with play off the gas meter until a game is saved.</span>
+                  <strong><span class="pillar-n">4.</span> Open Game Enclaves</strong>
+                  <span class="pillar-text">Enclaves anyone can run that play games without gas and prove every roll.</span>
                 </a>
               </li>
             </ol>
@@ -313,8 +313,8 @@
                     <strong>Rift Dungeon.</strong> Three entries a day. Fill the
                     completion bar to clear a level and unlock the next one. Each
                     level is harder, and there is no way out except finishing or
-                    dying. The Rift runs on the Open VRF enclaves
-                    (<a href="#vrf">deliverable 4</a>), so a run costs no gas
+                    dying. The Rift runs on the open game enclaves
+                    (<a href="#enclaves">deliverable 4</a>), so a run costs no gas
                     until it is saved.
                   </div>
                 </li>
@@ -443,18 +443,19 @@
               </p>
             </div>
 
-            <div class="deliverable" data-number="4" id="vrf">
+            <div class="deliverable" data-number="4" id="enclaves">
               <div class="deliverable-head">
                 <span class="deliverable-num" aria-hidden="true">4</span>
                 <img src="/proposals/next-chapter/img/vrf.webp" alt="" width="320" height="320" loading="lazy" />
-                <h4>Open VRF</h4>
+                <h4>Open Game Enclaves</h4>
               </div>
               <p>
-                A verifiable random function that runs inside a hardware
-                enclave, such as an AWS Nitro Enclave. The enclave generates its
-                key inside the hardware, so not even the operator can see it. It
-                also produces a proof, verified on Starknet, that it runs the
-                exact code published in our repository.
+                Hardware enclaves, such as AWS Nitro Enclaves, that run a game's
+                moves off chain and supply its randomness through a verifiable
+                random function. The enclave generates its key inside the
+                hardware, so not even the operator can see it. It also produces
+                a proof, verified on Starknet, that it runs the exact code
+                published in our repository.
               </p>
               <p>
                 That proof makes the system permissionless. Anyone can run an
@@ -464,7 +465,7 @@
                 their own and the world would stay playable.
               </p>
               <p>
-                <strong>Enclaves also take gas out of play.</strong> One proof
+                <strong>Enclaves take gas out of play.</strong> One proof
                 backs the random seed for a whole game, and every move after it
                 is worked out from that seed in milliseconds, without a
                 transaction. Nothing touches the chain until the player saves or
@@ -602,7 +603,7 @@
             <p>
               The next chapter takes that further. It gives players a world they
               can stay in and a legacy that outlives each adventurer. It also
-              gives the ecosystem accounts, names and randomness that keep
+              gives the ecosystem accounts, names and game enclaves that keep
               working whoever runs them. We ask the DAO to fund it, and to hold
               us to the four deliverables above.
             </p>

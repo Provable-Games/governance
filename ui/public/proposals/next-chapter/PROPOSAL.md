@@ -13,7 +13,7 @@ It funds four concrete deliverables:
 1. **Loot Survivor Online**, a persistent world with a permanent legacy and a player-run economy.
 2. **Passkey and EVM accounts**, so players can sign in with a passkey or an existing EVM wallet, with recovery that needs no guardian.
 3. **Survivor Name Registry**, an onchain naming system based on ENS.
-4. **Open VRF**, verifiable randomness from enclaves that anyone can run, which also keeps play free of gas until a game is saved.
+4. **Open Game Enclaves**, hardware enclaves anyone can run that play games without gas until they are saved, with verifiable randomness.
 
 ## What the last grant delivered
 
@@ -32,7 +32,7 @@ A persistent adventurer. Each player plays their own instance of the world, with
 
 - **Main area** with a storehouse that keeps items safe, a daily merchant, a market of instant swap pools, beast collection and a governance building where SURVIVOR holders vote on proposals.
 - **Prehistoric Park**, two visits a day, explored for gold, items and 80 new collectable prehistoric beasts, at about 1.5 cents of gas per player a day.
-- **Rift Dungeon**, three entries a day, with endless levels that get harder as you go, running on the Open VRF enclaves so a run costs no gas until it is saved.
+- **Rift Dungeon**, three entries a day, with endless levels that get harder as you go, running on the open game enclaves so a run costs no gas until it is saved.
 - **Books and spells**: a new book slot and 48 spells, each castable a set number of times per run, that add strategy without a new currency to manage.
 - **Every player-owned asset is tradeable**, including adventurers, gold, potions, materials, items, books, beasts and skins. Trades run through instant swap pools priced in SURVIVOR, not an order book.
 
@@ -48,11 +48,11 @@ An open-source Starknet account that players control with a passkey or an existi
 
 An onchain name registry for Starknet, built from ENS's open-source design. Names are cheap to register and usable by any contract, so a player's name follows them across every Provable Games product and anyone else's.
 
-### 4. Open VRF
+### 4. Open Game Enclaves
 
-A verifiable random function that runs inside a hardware enclave. The enclave proves on Starknet that it runs the exact published code, so anyone can register as a randomness provider without trust in the operator. Players choose a provider when they start, and the game remains playable if Provable Labs stops running one.
+Hardware enclaves that run a game's moves off chain and supply its randomness through a verifiable random function. The enclave proves on Starknet that it runs the exact published code, so anyone can register as a randomness provider without trust in the operator. Players choose a provider when they start, and the game remains playable if Provable Labs stops running one.
 
-Enclaves also take gas out of play. One proof backs the random seed for a whole game; every move is worked out from it without a transaction, and nothing touches the chain until the player saves. A single proof then confirms every move at once, so a game costs the same to settle however long it ran, and the world can scale without gas scaling with it. The Rift is the first place to use it. [TO CONFIRM: Sepolia demo figures before quoting them.] [TO CONFIRM: a small pilot grant for two or three community operators.]
+Enclaves take gas out of play. One proof backs the random seed for a whole game; every move is worked out from it without a transaction, and nothing touches the chain until the player saves. A single proof then confirms every move at once, so a game costs the same to settle however long it ran, and the world can scale without gas scaling with it. The Rift is the first place to use it. [TO CONFIRM: Sepolia demo figures before quoting them.] [TO CONFIRM: a small pilot grant for two or three community operators.]
 
 ## Monetization and DAO alignment
 
