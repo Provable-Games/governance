@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Next Chapter Proposal: 50,000 USDC</title>
+    <meta
+      name="description"
+      content="A proposal to fund Provable Labs to build a persistent Loot Survivor world and the open infrastructure that keeps it running without any single operator."
+    />
+    <link rel="icon" type="image/png" href="/favicon-32.png" />
+    <link rel="stylesheet" href="/proposals/next-chapter/style.css" />
+    <meta name="theme-color" content="#11130f" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Next Chapter Proposal: 50,000 USDC" />
+    <meta
+      property="og:description"
+      content="A proposal to fund Provable Labs to build a persistent Loot Survivor world and the open infrastructure that keeps it running without any single operator."
+    />
+    <meta name="twitter:card" content="summary" />
+    <style>
+      /* Draft-only: placeholders still to fill before submission */
+      mark.todo {
+        background: #fbe58a;
+        color: #3b2f00;
+        border-radius: 3px;
+        padding: 1px 5px;
+        font-weight: 600;
+      }
+      .hero mark.todo {
+        font-size: 0.6em;
+        vertical-align: middle;
+      }
+      .draft-note {
+        margin: 0 0 32px;
+        padding: 14px 18px;
+        border: 1px dashed #b59235;
+        background: #f8f0cf;
+        font-size: 15px;
+        line-height: 1.55;
+      }
+      .draft-note ul {
+        margin: 8px 0 0;
+        padding-left: 20px;
+      }
+      .pillars {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+        gap: 12px;
+        margin: 18px 0 22px;
+      }
+      .pillars div {
+        border: 1px solid var(--line);
+        background: var(--paper-light);
+        padding: 12px 14px;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      .pillars strong {
+        display: block;
+        font-size: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="hero-inner">
+        <p class="kicker">Survivor DAO proposal · Draft</p>
+        <h1>Next Chapter Proposal <span>50,000 USDC</span></h1>
+        <p class="hero-summary">
+          This proposal funds Provable Labs to build a persistent Loot Survivor
+          world, and the open infrastructure that keeps it running without any
+          single operator: passkey accounts, an onchain name registry and
+          verifiable randomness that anyone can run.
+        </p>
+        <dl class="facts" aria-label="Proposal facts">
+          <div class="fact">
+            <dt>Request</dt>
+            <dd>50,000 USDC</dd>
+          </div>
+          <div class="fact">
+            <dt>Liquid reserves</dt>
+            <dd>~$110,000 <mark class="todo">confirm</mark></dd>
+          </div>
+          <div class="fact">
+            <dt>After grant</dt>
+            <dd>~$60,000 <mark class="todo">confirm</mark></dd>
+          </div>
+        </dl>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="Proposal contents">
+        <p class="toc-title">Contents</p>
+        <ol>
+          <li><a href="#summary"><span>01</span>Summary</a></li>
+          <li><a href="#delivered"><span>02</span>Since the last proposal</a></li>
+          <li><a href="#why-now"><span>03</span>Why now</a></li>
+          <li><a href="#deliverables"><span>04</span>Deliverables</a></li>
+          <li><a href="#monetization"><span>05</span>DAO alignment</a></li>
+          <li><a href="#treasury"><span>06</span>Treasury impact</a></li>
+          <li><a href="#disclosure"><span>07</span>Conflict disclosure</a></li>
+          <li><a href="#closing"><span>08</span>Closing remarks</a></li>
+        </ol>
+      </nav>
+
+      <main>
+        <article>
+          <div class="draft-note">
+            <strong>Draft for team review.</strong> Highlighted items still
+            need a fact or a decision before submission:
+            <ul>
+              <li>Status of each commitment from the August proposal (section 02)</li>
+              <li>The DAO's share of MMO revenue (section 05)</li>
+              <li>Starknet Foundation support, and what it covers (sections 05 and 08)</li>
+              <li>Live treasury figures (hero and section 06)</li>
+              <li>Whether to include the VRF operator pilot grant (deliverable 4)</li>
+            </ul>
+          </div>
+
+          <section class="proposal-section" id="summary">
+            <p class="section-number">01</p>
+            <h2>Summary</h2>
+            <p class="lead">
+              This proposal funds Provable Labs to build the next chapter of the
+              Loot Survivor ecosystem: a persistent world built on Loot
+              Survivor, and the open infrastructure that keeps it running
+              without any single operator.
+            </p>
+            <p>
+              Loot Survivor has always been a run-based game. Each adventurer
+              lives for one run, and everything it carried dies with it. The
+              next chapter keeps that brutality but gives it weight. Players
+              keep a lasting presence in the game: an adventurer that ages,
+              dies and passes a legacy to the next generation, in a shared world
+              where every item, beast and resource can be owned and traded.
+            </p>
+            <p>
+              At the same time, Cartridge is stepping back from parts of the
+              stack Loot Survivor relies on, including the Controller wallet
+              and the usernames that come with it. This proposal commits
+              Provable Labs to replacing those pieces with open,
+              permissionless alternatives that the DAO and the wider Starknet
+              ecosystem can rely on.
+            </p>
+            <p>It funds four concrete deliverables:</p>
+            <div class="pillars">
+              <div><strong>1. Loot Survivor MMO</strong>A persistent world with a permanent legacy and a player-run economy.</div>
+              <div><strong>2. Passkey and EVM accounts</strong>Sign in with a passkey or an existing EVM wallet, with recovery and no guardian.</div>
+              <div><strong>3. Survivor Name Registry</strong>Onchain names built from ENS's open design.</div>
+              <div><strong>4. Open VRF</strong>Verifiable randomness from enclaves that anyone can run.</div>
+            </div>
+          </section>
+
+          <section class="proposal-section" id="delivered">
+            <p class="section-number">02</p>
+            <h2>Since the last proposal</h2>
+            <p class="lead">
+              In August, the DAO funded five pieces of engineering and a
+              marketing programme. This is where each one stands.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Commitment</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Migrate the dungeons to the next-generation stack, with the paymaster optional</td><td><mark class="todo">to fill</mark></td></tr>
+                  <tr><td>Reduce gas to $0.20 per game</td><td><mark class="todo">to fill</mark></td></tr>
+                  <tr><td>Beasts V3, with a 1:1 airdrop to V2 holders</td><td><mark class="todo">to fill</mark></td></tr>
+                  <tr><td>Arcade Account for existing EVM wallets</td><td><mark class="todo">to fill</mark></td></tr>
+                  <tr><td>NFT AMM and Beast buyback pools</td><td><mark class="todo">to fill</mark></td></tr>
+                  <tr><td>Marketing: Community Dungeons and measurable funnels</td><td><mark class="todo">to fill</mark></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              The commitment made in that proposal remains in force: every Death
+              Mountain dungeon Provable Labs creates directs at least 5% of its
+              revenue to $SURVIVOR buybacks.
+            </p>
+          </section>
+
+          <section class="proposal-section" id="why-now">
+            <p class="section-number">03</p>
+            <h2>Why now</h2>
+            <p class="lead">
+              The last proposal kept Loot Survivor alive through the end of the
+              Propulsion Grant. This one gives it a place to grow, and removes
+              the remaining dependencies on infrastructure we do not control.
+            </p>
+            <p>
+              In August we described Cartridge Controller as Loot Survivor's
+              primary account option, and built the Arcade Account as a
+              deliberately limited failsafe without passkeys or social login.
+              That assumption no longer holds. Controller is going away, so the
+              failsafe has to become the front door. Players need a way to sign
+              in with a passkey, recover their account if they lose a device,
+              and keep a name that follows them across games.
+            </p>
+            <p>
+              Randomness is the other dependency. The August proposal replaces
+              Cartridge's VRF with an onchain randomness engine. The next step lets a game run at the speed of a normal web game, with
+              thousands of moves between onchain settlements, while every roll
+              stays provably fair, and without relying on any single operator.
+            </p>
+            <p>
+              Each of these pieces is already in progress. Rolling them into one
+              proposal gives the DAO a clear view of our roadmap and a single
+              set of deliverables to hold us to.
+            </p>
+          </section>
+
+          <section class="proposal-section" id="deliverables">
+            <p class="section-number">04</p>
+            <h2>Deliverables</h2>
+            <p class="lead">
+              One new game that can earn revenue for the DAO, and three pieces
+              of open infrastructure that it and every other Provable Games
+              product will run on.
+            </p>
+
+            <div class="phase">
+              <span class="phase-label">Game</span>
+              <h3>A persistent world for Loot Survivor</h3>
+              <p>
+                The flagship deliverable, and the first game built on the new
+                infrastructure.
+              </p>
+            </div>
+
+            <div class="deliverable" data-number="1">
+              <h4>Loot Survivor MMO</h4>
+              <p>
+                Each player keeps one adventurer in a shared world. The
+                adventurer ages a year each time it gains enough XP, and it can
+                die permanently. Each death starts a new generation, which
+                begins again at age 18 and inherits everything the player
+                stored: gold, items, crafting materials, collected beasts and
+                rift progress.
+                <em>Your adventurer is mortal. Your legacy is permanent.</em>
+              </p>
+              <p>
+                The world starts with a main area and two places to adventure:
+              </p>
+              <ul>
+                <li>
+                  <strong>Main area.</strong> A storage house for up to 255
+                  items, a marketplace with a merchant and player listings, a
+                  collection building for beasts, and a governance building
+                  where $SURVIVOR holders view and vote on DAO proposals.
+                </li>
+                <li>
+                  <strong>Prehistoric Park.</strong> Two visits a day. Explore
+                  rocks, trees, dens and deep water for gold, items and fights
+                  with 80 new collectable prehistoric beasts.
+                </li>
+                <li>
+                  <strong>Rift Dungeon.</strong> Three entries a day. Fill the
+                  completion bar to clear a level and unlock the next one. Each
+                  level is harder, and there is no way out except finishing or
+                  dying.
+                </li>
+              </ul>
+              <p>
+                Books become a new equipment slot. A book holds one to four
+                random spells from a set of 48, such as Fireball, Siphon, Stun
+                and Cheat Death. They add strategy to every fight without a mana
+                bar or a new currency to manage. Traps and ambushes now deal a
+                share of maximum health instead of a single lucky critical, so
+                players die from their decisions rather than one bad roll.
+              </p>
+              <p>
+                <strong>Every player-owned asset is tradeable.</strong> That
+                includes adventurers, gold, potions, materials, weapons, armor,
+                jewelry, books, beasts and cosmetic skins. Player trades settle
+                in $SURVIVOR. Items found in the park and the rift are minted as
+                NFTs and go straight to storage, so they survive the death of
+                the adventurer who found them.
+              </p>
+              <p>
+                A playable browser prototype already runs the full rules, so
+                the team can test and tune the design before it goes onchain.
+                Every number in the game is a setting rather than a constant.
+                That lets us rebalance damage, drop rates and costs in the open
+                as players test them, without redeploying the game. The full
+                design is public in
+                <a
+                  href="https://github.com/Provable-Games/lootsurvivor-mmo/blob/main/GAME_DESIGN.md"
+                  target="_blank"
+                  rel="noreferrer"
+                  >GAME_DESIGN.md</a
+                >.
+              </p>
+              <p>
+                We commit to the shape of the game described here: the
+                persistent adventurer and legacy, the park, the rift, books and
+                spells, and fully tradeable assets. The exact numbers, spells
+                and items will change with testing.
+              </p>
+            </div>
+
+            <div class="phase">
+              <span class="phase-label">Infrastructure</span>
+              <h3>Open foundations, no single operator</h3>
+              <p>
+                Each of these ships as open-source Starknet contracts that any
+                game can use, not only ours.
+              </p>
+            </div>
+
+            <div class="deliverable" data-number="2">
+              <h4>Passkey and EVM accounts</h4>
+              <p>
+                One open-source account class that players control with a
+                passkey, an existing EVM wallet, or both. An account can hold
+                any number of signers, and any signer can play through session
+                keys, so a player can start on a phone with a passkey and add
+                their EVM wallet later without moving any assets.
+              </p>
+              <p>
+                Passkeys are tied to the website that created them, so an
+                account secured only by a passkey can be lost if that website
+                goes away. The account therefore includes recovery: a recovery
+                key held by the player can add a new signer after a delay the
+                player chooses. If the recovery key is ever stolen, the player
+                can cancel the attempt from any other signer during that delay.
+              </p>
+              <p>
+                It requires no guardian and no always-online co-signer. No
+                company, including Provable Labs, needs to be online for a
+                player to play, recover or move their assets. This builds
+                directly on the Arcade Account funded in August, now extended
+                to cover onboarding as well as continuity.
+              </p>
+            </div>
+
+            <div class="deliverable" data-number="3">
+              <h4>Survivor Name Registry</h4>
+              <p>
+                Names are how players recognise each other on leaderboards, in
+                tournaments and in a shared world. With Controller going away,
+                its usernames go with it. Once players can trade with each
+                other, a name has to be something nobody can copy to pose as
+                someone else.
+              </p>
+              <p>
+                We will build an onchain name registry for Starknet from ENS's
+                open-source design, which has secured names on Ethereum for
+                years. Names are cheap to register and readable by any
+                contract, so a player's name follows them across every Provable
+                Games product and any other game that chooses to use it.
+              </p>
+            </div>
+
+            <div class="deliverable" data-number="4">
+              <h4>Open VRF</h4>
+              <p>
+                A verifiable random function that runs inside a hardware
+                enclave, such as an AWS Nitro Enclave. The enclave generates its
+                key inside the hardware, so not even the operator can see it. It
+                also produces a proof, verified on Starknet, that it runs the
+                exact code published in our repository.
+              </p>
+              <p>
+                That proof makes the system permissionless. Anyone can run an
+                enclave and add it to an onchain registry. Players pick a
+                provider when they start a session, with no trust in who runs
+                it. If Provable Labs stopped running one, anyone could start
+                their own and the world would stay playable.
+              </p>
+              <p>
+                Inside a session, play runs at instant speed. The player settles
+                the result onchain in a single proof whenever they choose to
+                save, and after that they no longer depend on the enclave.
+              </p>
+              <p>
+                <mark class="todo">To confirm:</mark> a small Survivor DAO grant
+                for two or three community operators to run enclaves during a
+                pilot, so the system launches with independent providers from
+                day one.
+              </p>
+            </div>
+          </section>
+
+          <section class="proposal-section" id="monetization">
+            <p class="section-number">05</p>
+            <h2>DAO alignment</h2>
+            <p class="lead">
+              The DAO is not only funding infrastructure. It is funding a new
+              game that can grow the player base and the revenue that flows to
+              $SURVIVOR.
+            </p>
+            <p>
+              The MMO creates new sources of value for the DAO. Every player
+              trade settles in $SURVIVOR, which creates lasting demand for the
+              token from the people who play. The world also has its own
+              revenue: players buy their first adventurer, and the marketplace
+              can charge a fee on each trade.
+            </p>
+            <p class="commitment">
+              <strong>
+                <mark class="todo">To decide:</mark> the share of MMO revenue
+                that goes to Survivor DAO, from first-adventurer sales and
+                marketplace fees.
+              </strong>
+            </p>
+            <p>
+              The commitments in the Founder Funding Proposal remain in force.
+              Every Death Mountain dungeon Provable Labs creates directs at
+              least 5% of its revenue to $SURVIVOR buybacks, and Provable Labs
+              takes no additional fees from those dungeons.
+            </p>
+            <p>
+              The MMO is designed so that players gain nothing by running many
+              accounts, and its prices float with supply and demand instead of
+              being fixed by the team. These principles have kept Beast Mode
+              playable through every market. They are also what stops bots
+              from draining the economy that the DAO earns from.
+            </p>
+            <p>
+              <mark class="todo">To confirm:</mark> Starknet Foundation support
+              alongside this grant, and which parts of the work it covers.
+            </p>
+          </section>
+
+          <section class="proposal-section" id="treasury">
+            <p class="section-number">06</p>
+            <h2>Treasury impact</h2>
+            <p class="lead">
+              <strong
+                >The request is <mark class="todo">X%</mark> of the DAO's
+                cash.</strong
+              >
+            </p>
+            <div class="treasury" aria-label="Treasury impact figures">
+              <div>
+                <span>Request</span>
+                <strong>50,000 USDC</strong>
+              </div>
+              <div>
+                <span>Liquid reserves</span>
+                <strong>~$110,000</strong>
+              </div>
+              <div>
+                <span>After grant</span>
+                <strong>~$60,000</strong>
+              </div>
+            </div>
+            <p>
+              The DAO also holds about $32,000 in Ekubo liquidity, roughly
+              $15,000 of it in USDC, which is not counted above.
+              <mark class="todo">Confirm all figures live before submitting.</mark>
+            </p>
+          </section>
+
+          <section class="proposal-section" id="disclosure">
+            <p class="section-number">07</p>
+            <h2>Conflict disclosure</h2>
+            <p>
+              We intend to use our $SURVIVOR allocation to vote in favor of this
+              proposal. Based on previous participation, quorum is unlikely to
+              be reached without our participation. More importantly, we would
+              not submit this proposal if we did not believe it was in the best
+              interest of the DAO and Loot Survivor community.
+            </p>
+          </section>
+
+          <section class="proposal-section" id="closing">
+            <p class="section-number">08</p>
+            <h2>Closing remarks</h2>
+            <p class="lead">
+              Loot Survivor has outlasted most of the onchain games that
+              launched alongside it, because its rules, its randomness and its
+              economy run in the open.
+            </p>
+            <p>
+              The next chapter takes that further. It gives players a world they
+              can stay in and a legacy that outlives each adventurer. It also
+              gives the ecosystem accounts, names and randomness that keep
+              working whoever runs them. We ask the DAO to fund it, and to hold
+              us to the four deliverables above.
+            </p>
+          </section>
+        </article>
+      </main>
+    </div>
+
+    <footer>Next Chapter Proposal · 50,000 USDC · Draft</footer>
+  </body>
+</html>
