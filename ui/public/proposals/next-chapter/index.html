@@ -119,8 +119,9 @@
               lives for one run, and everything it carried dies with it. The
               next chapter keeps that brutality but gives it weight. Players
               keep a lasting presence in the game: an adventurer that ages,
-              dies and passes a legacy to the next generation, in a shared world
-              where every item, beast and resource can be owned and traded.
+              dies and passes a legacy to the next generation, in a world shared
+              with other players where every item, beast and resource can be
+              owned and traded.
             </p>
             <p>
               At the same time, Cartridge is stepping back from parts of the
@@ -182,11 +183,11 @@
                 </thead>
                 <tbody>
                   <tr><td>Migrate the dungeons to the next-generation stack, with the paymaster optional</td><td><strong>Done.</strong> The dungeons moved to a commit-reveal stack on 29 August. Randomness now comes from a later block hash instead of Cartridge&rsquo;s VRF, and players pay their own gas by default, with sponsorship kept for campaigns.</td></tr>
-                  <tr><td>Reduce gas to $0.20 per game</td><td><strong>Done, and beat the target.</strong> Gameplay gas was <span class="win">$0.03 per game</span> on 16 December: 85% below the $0.20 target, down from about $0.35 in August. Settling a game adds one more transaction, measured from about $0.035 in November.
-                    <div class="gas-meter" role="img" aria-label="Gameplay gas per game: $0.35 in August, $0.20 target, $0.03 on 16 December">
+                  <tr><td>Reduce gas to $0.20 per game</td><td><strong>Done, and beat the target.</strong> A full game now costs <span class="win">about $0.065 in gas</span>, about 68% below the $0.20 target and down from about $0.35 in August. That is $0.03 of gameplay gas on 16 December plus about $0.035 for the one transaction that settles the game, measured in November.
+                    <div class="gas-meter" role="img" aria-label="Gas per game: $0.35 in August, $0.20 target, about $0.065 in December including settlement">
                       <div class="gm-row"><span>August</span><span class="gm-track"><span class="gm-bar gm-was" style="width:100%"></span></span><b>$0.35</b></div>
                       <div class="gm-row"><span>Target</span><span class="gm-track"><span class="gm-bar gm-target" style="width:57%"></span></span><b>$0.20</b></div>
-                      <div class="gm-row gm-now"><span>16 Dec</span><span class="gm-track"><span class="gm-bar" style="width:8.6%"></span></span><b>$0.03</b></div>
+                      <div class="gm-row gm-now"><span>Dec</span><span class="gm-track"><span class="gm-bar" style="width:18.6%"></span></span><b>$0.065</b></div>
                     </div>
                   </td></tr>
                   <tr><td>Beasts V3, with a 1:1 airdrop to V2 holders</td><td><strong>Done.</strong> Beasts V3 is live on mainnet. 86,082 V2 Beasts were airdropped 1:1 alongside the 75 Genesis Beasts, Beast Mode has minted V3 since 3 November, and new species such as Tiddy Mun and Black Shuck have joined the one collection.</td></tr>
@@ -264,7 +265,9 @@
                 <h4>Loot Survivor MMO</h4>
               </div>
               <p>
-                Each player keeps one adventurer in a shared world. The
+                Each player keeps one adventurer and plays in their own
+                instance of the world, while a shared social layer lets them
+                see other players and trade with them. The
                 adventurer ages a year each time it gains enough XP, and it can
                 die permanently. Each death starts a new generation, which
                 begins again at age 18 and inherits everything the player
@@ -279,15 +282,18 @@
                 </blockquote>
               </figure>
               <p>
-                The world starts with a main area and two places to adventure:
+                Players go straight into the new world. The first release has a
+                main area and two places to adventure, and a larger open world
+                follows later as an expansion:
               </p>
               <ul class="places">
                 <li>
                   <img src="/proposals/next-chapter/img/main-area.webp" alt="" width="360" height="360" loading="lazy" />
                   <div>
-                    <strong>Main area.</strong> A storage house for up to 255
-                    items, a marketplace with a merchant and player listings, a
-                    collection building for beasts, and a governance building
+                    <strong>Main area.</strong> A storehouse that keeps up to 255
+                    items safe, a merchant whose stock refreshes every day, a
+                    market of instant swap pools, a collection building for
+                    beasts, and a governance building
                     where $SURVIVOR holders view and vote on DAO proposals.
                   </div>
                 </li>
@@ -296,7 +302,8 @@
                   <div>
                     <strong>Prehistoric Park.</strong> Two visits a day. Explore
                     rocks, trees, dens and deep water for gold, items and fights
-                    with 80 new collectable prehistoric beasts.
+                    with 80 new collectable prehistoric beasts. A day in the park
+                    costs about 1.5 cents of gas, low enough to sponsor.
                   </div>
                 </li>
                 <li>
@@ -317,7 +324,8 @@
                 <p>
                   Books become a new equipment slot. A book holds one to four
                   random spells from a set of 48, such as Fireball, Siphon, Stun
-                  and Cheat Death. They add strategy to every fight without a mana
+                  and Cheat Death, and each spell can be cast a set number of
+                  times per run. They add strategy to every fight without a mana
                   bar or a new currency to manage. Traps and ambushes now deal a
                   share of maximum health instead of a single lucky critical, so
                   players die from their decisions rather than one bad roll.
@@ -326,10 +334,11 @@
               <p>
                 <strong>Every player-owned asset is tradeable.</strong> That
                 includes adventurers, gold, potions, materials, weapons, armor,
-                jewelry, books, beasts and cosmetic skins. Player trades settle
-                in $SURVIVOR. Items found in the park and the rift are minted as
-                NFTs and go straight to storage, so they survive the death of
-                the adventurer who found them.
+                jewelry, books, beasts and cosmetic skins. Trades run through
+                instant swap pools rather than an order book, so a player never
+                waits for a buyer. Items in the storehouse survive the death of
+                an adventurer; whatever it carries or wears when it dies is
+                lost.
               </p>
               <ul class="item-strip" aria-hidden="true">
                 <li><img src="/proposals/next-chapter/img/gold.webp" alt="" width="128" height="128" loading="lazy" /></li>
@@ -359,7 +368,10 @@
               <p class="commit-line">
                 We commit to the shape of the game described here: the
                 persistent adventurer and legacy, the park, the rift, books and
-                spells, and fully tradeable assets. The exact numbers, spells
+                spells, and fully tradeable assets.
+                <mark class="todo">To confirm:</mark> whether we name the game and
+                its launch date here. The plan is a launch on 1 February 2027,
+                with a month of support after it. The exact numbers, spells
                 and items will change with testing.
               </p>
             </div>
@@ -412,7 +424,7 @@
               </div>
               <p>
                 Names are how players recognise each other on leaderboards, in
-                tournaments and in a shared world. With Controller going away,
+                tournaments and in the new world. With Controller going away,
                 its usernames go with it. Once players can trade with each
                 other, a name has to be something nobody can copy to pose as
                 someone else.
@@ -471,11 +483,12 @@
               $SURVIVOR.
             </p>
             <p>
-              The MMO creates new sources of value for the DAO. Every player
-              trade settles in $SURVIVOR, which creates lasting demand for the
-              token from the people who play. The world also has its own
-              revenue: players buy their first adventurer, and the marketplace
-              can charge a fee on each trade.
+              The MMO creates new sources of value for the DAO. The world has
+              its own revenue: players buy their first adventurer, and the swap
+              pools can take a fee on each trade.
+              <mark class="todo">To confirm:</mark> whether the pools trade
+              against $SURVIVOR, which would create lasting demand for the token
+              from the people who play.
             </p>
             <p class="commitment todo-block">
               <strong>
@@ -496,6 +509,13 @@
               being fixed by the team. These principles have kept Beast Mode
               playable through every market. They are also what stops bots
               from draining the economy that the DAO earns from.
+            </p>
+            <p>
+              The grant pays for team time to build, launch and support the
+              game, and a large part of that time is marketing and community
+              work. It does not pay for advertising or paid influencers. Once
+              we know which story brings players in, a later proposal can ask
+              for an ad budget with the data to back it.
             </p>
             <p class="todo-block">
               <mark class="todo">To confirm:</mark> Starknet Foundation support

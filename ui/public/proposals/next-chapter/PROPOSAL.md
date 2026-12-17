@@ -18,7 +18,7 @@ It funds four concrete deliverables:
 ## What the last grant delivered
 
 - **Dungeon migration: done.** Commit-reveal randomness replaced Cartridge's VRF on 29 August, and the paymaster is optional.
-- **Gas: done, and beat the target.** Gameplay gas was **$0.03 per game** on 16 December, 85% below the $0.20 target and down from about $0.35 in August.
+- **Gas: done, and beat the target.** A full game costs about **$0.065** in gas, about 68% below the $0.20 target and down from about $0.35 in August: $0.03 of gameplay (16 December) plus about $0.035 to settle the game.
 - **Beasts V3: done.** 86,082 V2 Beasts were airdropped 1:1, and Beast Mode has minted V3 since 3 November.
 - **Arcade Account: changed course.** It became the Game Account, built on OpenZeppelin and now in external audit. Deliverable 2 extends it with passkeys.
 - **NFT AMM: done.** A Sudoswap-style AMM with the 5% DAO royalty is live in the game's market.
@@ -28,13 +28,13 @@ It funds four concrete deliverables:
 
 ### 1. Loot Survivor MMO
 
-A persistent adventurer in a shared world. Adventurers age as they gain XP and die permanently. Each death starts a new generation, which inherits everything the player stored: gold, items, materials, collected beasts and rift progress. *Your adventurer is mortal. Your legacy is permanent.*
+A persistent adventurer. Each player plays their own instance of the world, with a shared social layer to see other players and trade. Players go straight into the new world; a larger open world follows as an expansion. Adventurers age as they gain XP and die permanently. Each death starts a new generation, which inherits everything the player stored: gold, items, materials, collected beasts and rift progress. *Your adventurer is mortal. Your legacy is permanent.*
 
-- **Main area** with a storage house, marketplace, beast collection and a governance building where SURVIVOR holders vote on proposals.
-- **Prehistoric Park**, two visits a day, explored for gold, items and 80 new collectable prehistoric beasts.
+- **Main area** with a storehouse that keeps items safe, a daily merchant, a market of instant swap pools, beast collection and a governance building where SURVIVOR holders vote on proposals.
+- **Prehistoric Park**, two visits a day, explored for gold, items and 80 new collectable prehistoric beasts, at about 1.5 cents of gas per player a day.
 - **Rift Dungeon**, three entries a day, with endless levels that get harder as you go.
-- **Books and spells**: a new book slot and 48 spells that add strategy without a new currency to manage.
-- **Every player-owned asset is tradeable**, including adventurers, gold, potions, materials, items, books, beasts and skins. Player trades settle in SURVIVOR.
+- **Books and spells**: a new book slot and 48 spells, each castable a set number of times per run, that add strategy without a new currency to manage.
+- **Every player-owned asset is tradeable**, including adventurers, gold, potions, materials, items, books, beasts and skins. Trades run through instant swap pools, not an order book.
 
 The game's numbers are settings, not constants, so they can be tuned in the open as players test them. The full design is public: [GAME_DESIGN.md](https://github.com/Provable-Games/lootsurvivor-mmo/blob/main/GAME_DESIGN.md).
 
@@ -53,7 +53,9 @@ A verifiable random function that runs inside a hardware enclave. The enclave pr
 ## Monetization and DAO alignment
 
 - [TO DECIDE: share of MMO revenue (adventurer sales, marketplace fees) that goes to the DAO. On the call: "100%, or whatever percentage we want".]
-- Player-to-player trades settle in SURVIVOR, which creates new demand for the token.
+- [TO CONFIRM: whether the swap pools trade against SURVIVOR.]
+- The grant pays for team time, including marketing and community work. It pays for no ads or paid influencers; a later proposal can ask for an ad budget once data supports it.
+- [TO CONFIRM: whether to name the game and its 1 February 2027 launch date publicly.]
 - The commitments in the Founder Funding Proposal remain in force: every Death Mountain dungeon Provable Labs creates directs at least 5% of revenue to SURVIVOR buybacks.
 - [TO CONFIRM: Starknet Foundation support alongside this grant, and what it covers.]
 
