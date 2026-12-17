@@ -9,8 +9,10 @@
       content="A proposal to fund Provable Labs to build a persistent Loot Survivor world and the open infrastructure that keeps it running without any single operator."
     />
     <link rel="icon" type="image/png" href="/favicon-32.png" />
+    <link rel="preload" href="/fonts/cinzel-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/proposals/next-chapter/style.css" />
-    <meta name="theme-color" content="#11130f" />
+    <meta name="theme-color" content="#0B0F0C" />
     <meta property="og:type" content="article" />
     <meta property="og:title" content="Next Chapter Proposal: 50,000 USDC" />
     <meta
@@ -18,79 +20,59 @@
       content="A proposal to fund Provable Labs to build a persistent Loot Survivor world and the open infrastructure that keeps it running without any single operator."
     />
     <meta name="twitter:card" content="summary" />
-    <style>
-      /* Draft-only: placeholders still to fill before submission */
-      mark.todo {
-        background: #fbe58a;
-        color: #3b2f00;
-        border-radius: 3px;
-        padding: 1px 5px;
-        font-weight: 600;
-      }
-      .hero mark.todo {
-        font-size: 0.6em;
-        vertical-align: middle;
-      }
-      .draft-note {
-        margin: 0 0 32px;
-        padding: 14px 18px;
-        border: 1px dashed #b59235;
-        background: #f8f0cf;
-        font-size: 15px;
-        line-height: 1.55;
-      }
-      .draft-note ul {
-        margin: 8px 0 0;
-        padding-left: 20px;
-      }
-      .pillars {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-        gap: 12px;
-        margin: 18px 0 22px;
-      }
-      .pillars div {
-        border: 1px solid var(--line);
-        background: var(--paper-light);
-        padding: 12px 14px;
-        font-size: 15px;
-        line-height: 1.5;
-      }
-      .pillars strong {
-        display: block;
-        font-size: 16px;
-      }
-    </style>
   </head>
   <body>
+    <a class="skip-link" href="#proposal">Skip to the proposal</a>
+
     <header class="hero">
+      <img
+        class="hero-map"
+        src="/proposals/next-chapter/img/world-map.webp"
+        alt=""
+        width="1600"
+        height="900"
+        fetchpriority="high"
+      />
       <div class="hero-inner">
-        <p class="kicker">Survivor DAO proposal · Draft</p>
-        <h1>Next Chapter Proposal <span>50,000 USDC</span></h1>
-        <p class="hero-summary">
-          This proposal funds Provable Labs to build a persistent Loot Survivor
-          world, and the open infrastructure that keeps it running without any
-          single operator: passkey accounts, an onchain name registry and
-          verifiable randomness that anyone can run.
-        </p>
+        <div class="hero-copy">
+          <div class="hero-brand">
+            <img src="/logo.svg" alt="Survivor DAO" width="214" height="32" />
+          </div>
+          <p class="kicker">Survivor DAO proposal · <span class="kicker-draft">Draft</span></p>
+          <h1>Next Chapter Proposal <span>50,000 USDC</span></h1>
+          <p class="hero-summary">
+            This proposal funds Provable Labs to build a persistent Loot Survivor
+            world, and the open infrastructure that keeps it running without any
+            single operator: passkey accounts, an onchain name registry and
+            verifiable randomness that anyone can run.
+          </p>
+        </div>
+        <figure class="hero-figure" aria-hidden="true">
+          <img
+            src="/proposals/next-chapter/img/adventurer.webp"
+            alt=""
+            width="560"
+            height="560"
+          />
+        </figure>
         <dl class="facts" aria-label="Proposal facts">
-          <div class="fact">
+          <div class="fact fact-request">
             <dt>Request</dt>
             <dd>50,000 USDC</dd>
           </div>
           <div class="fact">
             <dt>Liquid reserves</dt>
-            <dd>~$110,000 <mark class="todo">confirm</mark></dd>
+            <dd>$120,698</dd>
           </div>
           <div class="fact">
             <dt>After grant</dt>
-            <dd>~$60,000 <mark class="todo">confirm</mark></dd>
+            <dd>$70,698</dd>
           </div>
         </dl>
       </div>
     </header>
 
-    <div class="layout">
+    <div class="layout" id="proposal">
       <nav class="toc" aria-label="Proposal contents">
         <p class="toc-title">Contents</p>
         <ol>
@@ -107,21 +89,25 @@
 
       <main>
         <article>
-          <div class="draft-note">
-            <strong>Draft for team review.</strong> Highlighted items still
-            need a fact or a decision before submission:
+          <aside class="draft-note" aria-label="Draft status">
+            <p>
+              <strong>Draft for team review.</strong> Highlighted items still
+              need a fact or a decision before submission:
+            </p>
             <ul>
-              <li>Status of each commitment from the August proposal (section 02)</li>
+              <li>The account total against the August goal of 7,200 (section 02)</li>
               <li>The DAO's share of MMO revenue (section 05)</li>
               <li>Starknet Foundation support, and what it covers (sections 05 and 08)</li>
-              <li>Live treasury figures (hero and section 06)</li>
+              <li>Re-check the treasury figures on the day of submission (hero and section 06)</li>
               <li>Whether to include the VRF operator pilot grant (deliverable 4)</li>
             </ul>
-          </div>
+          </aside>
 
-          <section class="proposal-section" id="summary">
-            <p class="section-number">01</p>
-            <h2>Summary</h2>
+          <section class="proposal-section" id="summary" aria-labelledby="summary-title">
+            <header class="section-head">
+              <p class="section-number">01</p>
+              <h2 id="summary-title">Summary</h2>
+            </header>
             <p class="lead">
               This proposal funds Provable Labs to build the next chapter of the
               Loot Survivor ecosystem: a persistent world built on Loot
@@ -145,49 +131,77 @@
               ecosystem can rely on.
             </p>
             <p>It funds four concrete deliverables:</p>
-            <div class="pillars">
-              <div><strong>1. Loot Survivor MMO</strong>A persistent world with a permanent legacy and a player-run economy.</div>
-              <div><strong>2. Passkey and EVM accounts</strong>Sign in with a passkey or an existing EVM wallet, with recovery and no guardian.</div>
-              <div><strong>3. Survivor Name Registry</strong>Onchain names built from ENS's open design.</div>
-              <div><strong>4. Open VRF</strong>Verifiable randomness from enclaves that anyone can run.</div>
-            </div>
+            <ol class="pillars">
+              <li>
+                <a href="#mmo">
+                  <img src="/proposals/next-chapter/img/adventurer.webp" alt="" width="560" height="560" loading="lazy" />
+                  <strong><span class="pillar-n">1.</span> Loot Survivor MMO</strong>
+                  <span class="pillar-text">A persistent world with a permanent legacy and a player-run economy.</span>
+                </a>
+              </li>
+              <li>
+                <a href="#accounts">
+                  <img src="/proposals/next-chapter/img/accounts.webp" alt="" width="320" height="320" loading="lazy" />
+                  <strong><span class="pillar-n">2.</span> Passkey and EVM accounts</strong>
+                  <span class="pillar-text">Sign in with a passkey or an existing EVM wallet, with recovery and no guardian.</span>
+                </a>
+              </li>
+              <li>
+                <a href="#names">
+                  <img src="/proposals/next-chapter/img/names.webp" alt="" width="320" height="320" loading="lazy" />
+                  <strong><span class="pillar-n">3.</span> Survivor Name Registry</strong>
+                  <span class="pillar-text">Onchain names built from ENS's open design.</span>
+                </a>
+              </li>
+              <li>
+                <a href="#vrf">
+                  <img src="/proposals/next-chapter/img/vrf.webp" alt="" width="320" height="320" loading="lazy" />
+                  <strong><span class="pillar-n">4.</span> Open VRF</strong>
+                  <span class="pillar-text">Verifiable randomness from enclaves that anyone can run.</span>
+                </a>
+              </li>
+            </ol>
           </section>
 
-          <section class="proposal-section" id="delivered">
-            <p class="section-number">02</p>
-            <h2>Since the last proposal</h2>
+          <section class="proposal-section" id="delivered" aria-labelledby="delivered-title">
+            <header class="section-head">
+              <p class="section-number">02</p>
+              <h2 id="delivered-title">Since the last proposal</h2>
+            </header>
             <p class="lead">
               In August, the DAO funded five pieces of engineering and a
               marketing programme. This is where each one stands.
             </p>
             <div class="table-wrap">
-              <table>
+              <table class="ledger">
                 <thead>
                   <tr>
-                    <th>Commitment</th>
-                    <th>Status</th>
+                    <th scope="col">Commitment</th>
+                    <th scope="col">Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td>Migrate the dungeons to the next-generation stack, with the paymaster optional</td><td><mark class="todo">to fill</mark></td></tr>
-                  <tr><td>Reduce gas to $0.20 per game</td><td><mark class="todo">to fill</mark></td></tr>
-                  <tr><td>Beasts V3, with a 1:1 airdrop to V2 holders</td><td><mark class="todo">to fill</mark></td></tr>
-                  <tr><td>Arcade Account for existing EVM wallets</td><td><mark class="todo">to fill</mark></td></tr>
-                  <tr><td>NFT AMM and Beast buyback pools</td><td><mark class="todo">to fill</mark></td></tr>
-                  <tr><td>Marketing: Community Dungeons and measurable funnels</td><td><mark class="todo">to fill</mark></td></tr>
+                  <tr><td>Migrate the dungeons to the next-generation stack, with the paymaster optional</td><td><strong>Done.</strong> The dungeons moved to a commit-reveal stack on 29 August. Randomness now comes from a later block hash instead of Cartridge&rsquo;s VRF, and players pay their own gas by default, with sponsorship kept for campaigns.</td></tr>
+                  <tr><td>Reduce gas to $0.20 per game</td><td><strong>Done.</strong> Gameplay gas was $0.03 per game on 16 December, down from about $0.35 in August. Settling a game adds one more transaction, measured from about $0.035 in November.</td></tr>
+                  <tr><td>Beasts V3, with a 1:1 airdrop to V2 holders</td><td><strong>Done.</strong> Beasts V3 is live on mainnet. 86,082 V2 Beasts were airdropped 1:1 alongside the 75 Genesis Beasts, Beast Mode has minted V3 since 3 November, and new species such as Tiddy Mun and Black Shuck have joined the one collection.</td></tr>
+                  <tr><td>Arcade Account for existing EVM wallets</td><td><strong>Changed course.</strong> It became the Game Account: a session account built on OpenZeppelin&rsquo;s open-source contracts and controlled by an EVM wallet. It is live in Beast Mode and the Abstract dungeon, and version 1.0.0 is in external audit. Deliverable 2 extends it with passkeys.</td></tr>
+                  <tr><td>NFT AMM and Beast buyback pools</td><td><strong>Done.</strong> A Starknet port of Sudoswap&rsquo;s AMM is live and built into the game&rsquo;s market. It honours the Beasts&rsquo; 5% royalty to the DAO. Buyback pools for the original 75 Beasts opened on 1&ndash;2 December.</td></tr>
+                  <tr><td>Marketing: Community Dungeons and measurable funnels</td><td><strong>In progress.</strong> Community dungeon campaigns ran with Ronkeverse in October and with the Loot and Abstract dungeons in November. Acquisition and retention are now measured in our own analytics. <mark class="todo">To fill: account total against the 7,200 goal</mark></td></tr>
                 </tbody>
               </table>
             </div>
-            <p>
+            <p class="standing">
               The commitment made in that proposal remains in force: every Death
               Mountain dungeon Provable Labs creates directs at least 5% of its
               revenue to $SURVIVOR buybacks.
             </p>
           </section>
 
-          <section class="proposal-section" id="why-now">
-            <p class="section-number">03</p>
-            <h2>Why now</h2>
+          <section class="proposal-section" id="why-now" aria-labelledby="why-now-title">
+            <header class="section-head">
+              <p class="section-number">03</p>
+              <h2 id="why-now-title">Why now</h2>
+            </header>
             <p class="lead">
               The last proposal kept Loot Survivor alive through the end of the
               Propulsion Grant. This one gives it a place to grow, and removes
@@ -195,16 +209,18 @@
             </p>
             <p>
               In August we described Cartridge Controller as Loot Survivor's
-              primary account option, and built the Arcade Account as a
-              deliberately limited failsafe without passkeys or social login.
-              That assumption no longer holds. Controller is going away, so the
-              failsafe has to become the front door. Players need a way to sign
+              primary account option, with the Arcade Account as a deliberately
+              limited failsafe without passkeys or social login. That
+              assumption no longer holds. Controller is reaching the end of its
+              life, so the failsafe, now the Game Account, has to become the
+              front door. Players need a way to sign
               in with a passkey, recover their account if they lose a device,
               and keep a name that follows them across games.
             </p>
             <p>
-              Randomness is the other dependency. The August proposal replaces
-              Cartridge's VRF with an onchain randomness engine. The next step lets a game run at the speed of a normal web game, with
+              Randomness is the other dependency. Since August, dungeon
+              randomness has come from a commit-reveal scheme instead of
+              Cartridge's VRF. The next step lets a game run at the speed of a normal web game, with
               thousands of moves between onchain settlements, while every roll
               stays provably fair, and without relying on any single operator.
             </p>
@@ -215,9 +231,11 @@
             </p>
           </section>
 
-          <section class="proposal-section" id="deliverables">
-            <p class="section-number">04</p>
-            <h2>Deliverables</h2>
+          <section class="proposal-section" id="deliverables" aria-labelledby="deliverables-title">
+            <header class="section-head">
+              <p class="section-number">04</p>
+              <h2 id="deliverables-title">Deliverables</h2>
+            </header>
             <p class="lead">
               One new game that can earn revenue for the DAO, and three pieces
               of open infrastructure that it and every other Provable Games
@@ -233,8 +251,12 @@
               </p>
             </div>
 
-            <div class="deliverable" data-number="1">
-              <h4>Loot Survivor MMO</h4>
+            <div class="deliverable deliverable-flagship" data-number="1" id="mmo">
+              <div class="deliverable-head">
+                <span class="deliverable-num" aria-hidden="true">1</span>
+                <img src="/proposals/next-chapter/img/adventurer.webp" alt="" width="560" height="560" loading="lazy" />
+                <h4>Loot Survivor MMO</h4>
+              </div>
               <p>
                 Each player keeps one adventurer in a shared world. The
                 adventurer ages a year each time it gains enough XP, and it can
@@ -244,36 +266,57 @@
                 rift progress.
                 <em>Your adventurer is mortal. Your legacy is permanent.</em>
               </p>
+              <figure class="pull-quote" aria-hidden="true">
+                <img src="/proposals/next-chapter/img/grave.webp" alt="" width="320" height="320" loading="lazy" />
+                <blockquote>
+                  <p>Your adventurer is mortal. <span>Your legacy is permanent.</span></p>
+                </blockquote>
+              </figure>
               <p>
                 The world starts with a main area and two places to adventure:
               </p>
-              <ul>
+              <ul class="places">
                 <li>
-                  <strong>Main area.</strong> A storage house for up to 255
-                  items, a marketplace with a merchant and player listings, a
-                  collection building for beasts, and a governance building
-                  where $SURVIVOR holders view and vote on DAO proposals.
+                  <img src="/proposals/next-chapter/img/main-area.webp" alt="" width="360" height="360" loading="lazy" />
+                  <div>
+                    <strong>Main area.</strong> A storage house for up to 255
+                    items, a marketplace with a merchant and player listings, a
+                    collection building for beasts, and a governance building
+                    where $SURVIVOR holders view and vote on DAO proposals.
+                  </div>
                 </li>
                 <li>
-                  <strong>Prehistoric Park.</strong> Two visits a day. Explore
-                  rocks, trees, dens and deep water for gold, items and fights
-                  with 80 new collectable prehistoric beasts.
+                  <img src="/proposals/next-chapter/img/park.webp" alt="" width="360" height="360" loading="lazy" />
+                  <div>
+                    <strong>Prehistoric Park.</strong> Two visits a day. Explore
+                    rocks, trees, dens and deep water for gold, items and fights
+                    with 80 new collectable prehistoric beasts.
+                  </div>
                 </li>
                 <li>
-                  <strong>Rift Dungeon.</strong> Three entries a day. Fill the
-                  completion bar to clear a level and unlock the next one. Each
-                  level is harder, and there is no way out except finishing or
-                  dying.
+                  <img src="/proposals/next-chapter/img/rift.webp" alt="" width="360" height="360" loading="lazy" />
+                  <div>
+                    <strong>Rift Dungeon.</strong> Three entries a day. Fill the
+                    completion bar to clear a level and unlock the next one. Each
+                    level is harder, and there is no way out except finishing or
+                    dying.
+                  </div>
                 </li>
               </ul>
-              <p>
-                Books become a new equipment slot. A book holds one to four
-                random spells from a set of 48, such as Fireball, Siphon, Stun
-                and Cheat Death. They add strategy to every fight without a mana
-                bar or a new currency to manage. Traps and ambushes now deal a
-                share of maximum health instead of a single lucky critical, so
-                players die from their decisions rather than one bad roll.
-              </p>
+              <div class="with-art">
+                <div class="art-pair" aria-hidden="true">
+                  <img src="/proposals/next-chapter/img/grimoire.webp" alt="" width="200" height="200" loading="lazy" />
+                  <img src="/proposals/next-chapter/img/book.webp" alt="" width="200" height="200" loading="lazy" />
+                </div>
+                <p>
+                  Books become a new equipment slot. A book holds one to four
+                  random spells from a set of 48, such as Fireball, Siphon, Stun
+                  and Cheat Death. They add strategy to every fight without a mana
+                  bar or a new currency to manage. Traps and ambushes now deal a
+                  share of maximum health instead of a single lucky critical, so
+                  players die from their decisions rather than one bad roll.
+                </p>
+              </div>
               <p>
                 <strong>Every player-owned asset is tradeable.</strong> That
                 includes adventurers, gold, potions, materials, weapons, armor,
@@ -282,6 +325,17 @@
                 NFTs and go straight to storage, so they survive the death of
                 the adventurer who found them.
               </p>
+              <ul class="item-strip" aria-hidden="true">
+                <li><img src="/proposals/next-chapter/img/gold.webp" alt="" width="128" height="128" loading="lazy" /></li>
+                <li><img src="/proposals/next-chapter/img/potion.webp" alt="" width="128" height="128" loading="lazy" /></li>
+                <li><img src="/proposals/next-chapter/img/materials.webp" alt="" width="128" height="128" loading="lazy" /></li>
+                <li><img src="/proposals/next-chapter/img/katana.webp" alt="" width="128" height="128" loading="lazy" /></li>
+                <li><img src="/proposals/next-chapter/img/great-helm.webp" alt="" width="128" height="128" loading="lazy" /></li>
+                <li><img src="/proposals/next-chapter/img/amulet.webp" alt="" width="128" height="128" loading="lazy" /></li>
+                <li><img src="/proposals/next-chapter/img/book.webp" alt="" width="200" height="200" loading="lazy" /></li>
+                <li><img src="/proposals/next-chapter/img/beast.webp" alt="" width="128" height="128" loading="lazy" /></li>
+                <li class="settles"><img src="/proposals/next-chapter/img/survivor-token.webp" alt="" width="160" height="160" loading="lazy" /></li>
+              </ul>
               <p>
                 A playable browser prototype already runs the full rules, so
                 the team can test and tune the design before it goes onchain.
@@ -296,7 +350,7 @@
                   >GAME_DESIGN.md</a
                 >.
               </p>
-              <p>
+              <p class="commit-line">
                 We commit to the shape of the game described here: the
                 persistent adventurer and legacy, the park, the rift, books and
                 spells, and fully tradeable assets. The exact numbers, spells
@@ -313,8 +367,12 @@
               </p>
             </div>
 
-            <div class="deliverable" data-number="2">
-              <h4>Passkey and EVM accounts</h4>
+            <div class="deliverable" data-number="2" id="accounts">
+              <div class="deliverable-head">
+                <span class="deliverable-num" aria-hidden="true">2</span>
+                <img src="/proposals/next-chapter/img/accounts.webp" alt="" width="320" height="320" loading="lazy" />
+                <h4>Passkey and EVM accounts</h4>
+              </div>
               <p>
                 One open-source account class that players control with a
                 passkey, an existing EVM wallet, or both. An account can hold
@@ -334,13 +392,18 @@
                 It requires no guardian and no always-online co-signer. No
                 company, including Provable Labs, needs to be online for a
                 player to play, recover or move their assets. This builds
-                directly on the Arcade Account funded in August, now extended
-                to cover onboarding as well as continuity.
+                directly on the Game Account, which grew out of the Arcade
+                Account funded in August, now extended to cover onboarding as
+                well as continuity.
               </p>
             </div>
 
-            <div class="deliverable" data-number="3">
-              <h4>Survivor Name Registry</h4>
+            <div class="deliverable" data-number="3" id="names">
+              <div class="deliverable-head">
+                <span class="deliverable-num" aria-hidden="true">3</span>
+                <img src="/proposals/next-chapter/img/names.webp" alt="" width="320" height="320" loading="lazy" />
+                <h4>Survivor Name Registry</h4>
+              </div>
               <p>
                 Names are how players recognise each other on leaderboards, in
                 tournaments and in a shared world. With Controller going away,
@@ -357,8 +420,12 @@
               </p>
             </div>
 
-            <div class="deliverable" data-number="4">
-              <h4>Open VRF</h4>
+            <div class="deliverable" data-number="4" id="vrf">
+              <div class="deliverable-head">
+                <span class="deliverable-num" aria-hidden="true">4</span>
+                <img src="/proposals/next-chapter/img/vrf.webp" alt="" width="320" height="320" loading="lazy" />
+                <h4>Open VRF</h4>
+              </div>
               <p>
                 A verifiable random function that runs inside a hardware
                 enclave, such as an AWS Nitro Enclave. The enclave generates its
@@ -378,7 +445,7 @@
                 the result onchain in a single proof whenever they choose to
                 save, and after that they no longer depend on the enclave.
               </p>
-              <p>
+              <p class="todo-block">
                 <mark class="todo">To confirm:</mark> a small Survivor DAO grant
                 for two or three community operators to run enclaves during a
                 pilot, so the system launches with independent providers from
@@ -387,9 +454,11 @@
             </div>
           </section>
 
-          <section class="proposal-section" id="monetization">
-            <p class="section-number">05</p>
-            <h2>DAO alignment</h2>
+          <section class="proposal-section" id="monetization" aria-labelledby="monetization-title">
+            <header class="section-head">
+              <p class="section-number">05</p>
+              <h2 id="monetization-title">DAO alignment</h2>
+            </header>
             <p class="lead">
               The DAO is not only funding infrastructure. It is funding a new
               game that can grow the player base and the revenue that flows to
@@ -402,14 +471,14 @@
               revenue: players buy their first adventurer, and the marketplace
               can charge a fee on each trade.
             </p>
-            <p class="commitment">
+            <p class="commitment todo-block">
               <strong>
                 <mark class="todo">To decide:</mark> the share of MMO revenue
                 that goes to Survivor DAO, from first-adventurer sales and
                 marketplace fees.
               </strong>
             </p>
-            <p>
+            <p class="standing">
               The commitments in the Founder Funding Proposal remain in force.
               Every Death Mountain dungeon Provable Labs creates directs at
               least 5% of its revenue to $SURVIVOR buybacks, and Provable Labs
@@ -422,46 +491,54 @@
               playable through every market. They are also what stops bots
               from draining the economy that the DAO earns from.
             </p>
-            <p>
+            <p class="todo-block">
               <mark class="todo">To confirm:</mark> Starknet Foundation support
               alongside this grant, and which parts of the work it covers.
             </p>
           </section>
 
-          <section class="proposal-section" id="treasury">
-            <p class="section-number">06</p>
-            <h2>Treasury impact</h2>
+          <section class="proposal-section" id="treasury" aria-labelledby="treasury-title">
+            <header class="section-head">
+              <p class="section-number">06</p>
+              <h2 id="treasury-title">Treasury impact</h2>
+            </header>
             <p class="lead">
               <strong
-                >The request is <mark class="todo">X%</mark> of the DAO's
+                >The request is 41% of the DAO's
                 cash.</strong
               >
             </p>
             <div class="treasury" aria-label="Treasury impact figures">
-              <div>
+              <div class="t-request">
                 <span>Request</span>
                 <strong>50,000 USDC</strong>
               </div>
-              <div>
+              <div class="t-reserves">
                 <span>Liquid reserves</span>
-                <strong>~$110,000</strong>
+                <strong>$120,698</strong>
               </div>
-              <div>
+              <div class="t-after">
                 <span>After grant</span>
-                <strong>~$60,000</strong>
+                <strong>$70,698</strong>
               </div>
             </div>
+            <div class="treasury-bar" aria-hidden="true">
+              <span class="bar-request"></span><span class="bar-after"></span>
+            </div>
             <p>
-              The DAO also holds about $32,000 in Ekubo liquidity, roughly
-              $15,000 of it in USDC, which is not counted above.
-              <mark class="todo">Confirm all figures live before submitting.</mark>
+              Liquid reserves are the treasury&rsquo;s USDC. The DAO also provides
+              about $31,000 of liquidity on Ekubo, $15,873 of it in USDC, which
+              is not counted above. Figures as of 17 December 2026.
+              <mark class="todo">Re-check on the day of submission.</mark>
             </p>
           </section>
 
-          <section class="proposal-section" id="disclosure">
-            <p class="section-number">07</p>
-            <h2>Conflict disclosure</h2>
-            <p>
+          <section class="proposal-section" id="disclosure" aria-labelledby="disclosure-title">
+            <header class="section-head">
+              <p class="section-number">07</p>
+              <h2 id="disclosure-title">Conflict disclosure</h2>
+            </header>
+            <p class="disclosure">
               We intend to use our $SURVIVOR allocation to vote in favor of this
               proposal. Based on previous participation, quorum is unlikely to
               be reached without our participation. More importantly, we would
@@ -470,9 +547,12 @@
             </p>
           </section>
 
-          <section class="proposal-section" id="closing">
-            <p class="section-number">08</p>
-            <h2>Closing remarks</h2>
+          <section class="proposal-section closing" id="closing" aria-labelledby="closing-title">
+            <img class="closing-art" src="/proposals/next-chapter/img/next-chapter.webp" alt="" width="440" height="440" loading="lazy" />
+            <header class="section-head">
+              <p class="section-number">08</p>
+              <h2 id="closing-title">Closing remarks</h2>
+            </header>
             <p class="lead">
               Loot Survivor has outlasted most of the onchain games that
               launched alongside it, because its rules, its randomness and its
@@ -490,6 +570,40 @@
       </main>
     </div>
 
-    <footer>Next Chapter Proposal · 50,000 USDC · Draft</footer>
+    <footer class="site-footer">
+      <img src="/logo.svg" alt="Survivor DAO" width="160" height="24" />
+      <p>Next Chapter Proposal · 50,000 USDC · Draft</p>
+    </footer>
+
+    <script>
+      // Highlight the current section in the contents and keep it in view
+      // in the phone's horizontal contents bar.
+      (function () {
+        var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+        if (!("IntersectionObserver" in window) || !links.length) return;
+        var list = document.querySelector(".toc ol");
+        var byId = {};
+        links.forEach(function (a) { byId[a.getAttribute("href").slice(1)] = a; });
+        var current = null;
+        function setCurrent(id) {
+          if (id === current || !byId[id]) return;
+          current = id;
+          links.forEach(function (a) { a.removeAttribute("aria-current"); });
+          var a = byId[id];
+          a.setAttribute("aria-current", "location");
+          if (list.scrollWidth > list.clientWidth) {
+            var left = a.offsetLeft - (list.clientWidth - a.offsetWidth) / 2;
+            list.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+          }
+        }
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) { if (e.isIntersecting) setCurrent(e.target.id); });
+        }, { rootMargin: "-30% 0px -60% 0px" });
+        Object.keys(byId).forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) io.observe(el);
+        });
+      })();
+    </script>
   </body>
 </html>

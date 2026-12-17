@@ -17,7 +17,12 @@ It funds four concrete deliverables:
 
 ## What the last grant delivered
 
-[TO FILL: one line each on the August commitments, including the dungeon migration, gas per game, Beasts V3, Arcade Account and the NFT AMM / Beast buyback pools. Link to each.]
+- **Dungeon migration: done.** Commit-reveal randomness replaced Cartridge's VRF on 29 August, and the paymaster is optional.
+- **Gas: done.** Gameplay gas was $0.03 per game on 16 December, against a $0.20 target.
+- **Beasts V3: done.** 86,082 V2 Beasts were airdropped 1:1, and Beast Mode has minted V3 since 3 November.
+- **Arcade Account: changed course.** It became the Game Account, built on OpenZeppelin and now in external audit. Deliverable 2 extends it with passkeys.
+- **NFT AMM: done.** A Sudoswap-style AMM with the 5% DAO royalty is live in the game's market.
+- **Marketing: in progress.** Community dungeons ran with Ronkeverse and the Loot and Abstract dungeons.
 
 ## Deliverables
 
@@ -54,7 +59,7 @@ A verifiable random function that runs inside a hardware enclave. The enclave pr
 
 ## Treasury impact
 
-The request is **50,000 USDC**. The DAO holds about **$110,000 [confirm live]** in liquid assets, plus about **$32,000** in Ekubo liquidity, about $15,000 of it in USDC. [TO FILL: share of the DAO's cash and the balance left after the grant.]
+The request is **50,000 USDC**, equal to **41% of the DAO's cash**. Liquid USDC reserves are **$120,698**, leaving **$70,698** after the grant. The DAO also provides about $31,000 of liquidity on Ekubo, $15,873 of it in USDC. Figures as of 17 December 2026.
 
 ## Conflict disclosure
 
