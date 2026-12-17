@@ -22,7 +22,7 @@ It funds four concrete deliverables:
 - **Beasts V3: done.** 86,082 V2 Beasts were airdropped 1:1, and Beast Mode has minted V3 since 3 November.
 - **Arcade Account: done.** It shipped as the Game Account, an EVM-controlled session account built on OpenZeppelin, live in Beast Mode and the Abstract dungeon, with v1.0.0 in external audit. Deliverable 2 extends it with passkeys.
 - **NFT AMM: done.** A Sudoswap-style AMM with the 5% DAO royalty is live in the game's market.
-- **Marketing: in progress.** Community dungeons ran with Ronkeverse and the Loot and Abstract dungeons.
+- **Marketing: in progress.** Community dungeons ran with Ronkeverse and the Loot and Abstract dungeons. About 1,000 new accounts have played since August, taking the base from about 3,600 to about 4,600, behind the goal of 7,200 by February.
 
 ## Deliverables
 
