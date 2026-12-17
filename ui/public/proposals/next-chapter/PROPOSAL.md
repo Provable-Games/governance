@@ -58,7 +58,7 @@ Enclaves take gas out of play. One proof backs the random seed for a whole game;
 
 - [TO DECIDE: share of Loot Survivor Online revenue (adventurer sales, marketplace fees) that goes to the DAO. On the call: "100%, or whatever percentage we want".]
 - The market pools trade against SURVIVOR, so every item bought or sold creates demand for the token.
-- The grant pays for team time, including marketing and community work. It pays for no ads or paid influencers; a later proposal can ask for an ad budget once data supports it.
+- Use of funds: **about 90% team time** to build, launch and support Loot Survivor Online and the three pieces of infrastructure, including marketing, community work and a month of post-launch support; **about 10% a community budget** for contributors, prizes, launch rewards and the enclave operator pilot. None of it pays for ads or paid influencers; a later proposal can ask for an ad budget once data supports it.
 - The commitments in the Founder Funding Proposal remain in force: every Death Mountain dungeon Provable Labs creates directs at least 5% of revenue to SURVIVOR buybacks.
 - [TO CONFIRM: Starknet Foundation support alongside this grant, and what it covers.]
 
