@@ -13,6 +13,8 @@ const EKUBO_API = "https://prod-api.ekubo.org";
 export const SN_MAIN_CHAIN_ID = "0x534e5f4d41494e";
 const PAGE_SIZE = 200;
 const MAX_PAGES = 20;
+/** How long one page request may take before the read is treated as failed. */
+export const REQUEST_TIMEOUT_MS = 10_000;
 
 interface ApiPosition {
   id: string;
@@ -24,6 +26,7 @@ interface ApiPosition {
     token0: string;
     token1: string;
     fee: string;
+    tick_spacing: string;
     stableswap_params: unknown | null;
   };
   pool_state: { sqrt_ratio: string; tick: number } | null;
@@ -31,7 +34,7 @@ interface ApiPosition {
 
 interface ApiPage {
   data: ApiPosition[];
-  pagination: { totalPages: number };
+  pagination: { page: number; totalPages: number };
 }
 
 export interface LiquidityPosition {
@@ -42,7 +45,8 @@ export interface LiquidityPosition {
   /** Fee tier as a percentage, e.g. 3 for a 3% pool. */
   feePercent: number;
   fullRange: boolean;
-  inRange: boolean;
+  /** Null when the pool's current tick is unknown. */
+  inRange: boolean | null;
   /** Raw (base unit) principal of each token; null when it can't be valued. */
   amounts: [bigint, bigint] | null;
 }
@@ -69,8 +73,15 @@ export function positionAmounts(
   return [BigInt(Math.floor(amount0)), BigInt(Math.floor(amount1))];
 }
 
-/** Ekubo's widest tick range: a position at these bounds is full range. */
+/** Ekubo's widest tick. Full range is this, rounded down to the pool's tick spacing. */
 const MAX_TICK = 88368108;
+
+/** Whether the bounds span the widest range the pool's tick spacing allows. */
+export function isFullRange(lower: number, upper: number, tickSpacing: number): boolean {
+  const spacing = tickSpacing > 0 ? tickSpacing : 1;
+  const max = Math.floor(MAX_TICK / spacing) * spacing;
+  return lower <= -max && upper >= max;
+}
 
 export function toLiquidityPosition(row: ApiPosition): LiquidityPosition {
   const liquidity = BigInt(row.liquidity);
@@ -88,24 +99,74 @@ export function toLiquidityPosition(row: ApiPosition): LiquidityPosition {
     token0: normalizeAddress(row.pool_key.token0),
     token1: normalizeAddress(row.pool_key.token1),
     feePercent: (Number(BigInt(row.pool_key.fee)) / 2 ** 128) * 100,
-    fullRange: lower <= -MAX_TICK && upper >= MAX_TICK,
-    inRange: !!state && state.tick >= lower && state.tick < upper,
+    fullRange: isFullRange(lower, upper, Number(BigInt(row.pool_key.tick_spacing))),
+    inRange: state ? state.tick >= lower && state.tick < upper : null,
     amounts,
   };
 }
 
-/** Open (non-zero liquidity) positions owned by `owner` on Starknet mainnet. */
+/** Fetch one URL, failing after `timeoutMs` as well as when `signal` aborts. */
+async function fetchWithTimeout(url: string, timeoutMs: number, signal?: AbortSignal): Promise<Response> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const onAbort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener("abort", onAbort, { once: true });
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error(`Ekubo positions: HTTP ${res.status}`);
+    return res;
+  } catch (error) {
+    if (timedOut) throw new Error(`Ekubo positions: no answer within ${timeoutMs / 1000}s`);
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
+  }
+}
+
+function isApiPage(body: unknown): body is ApiPage {
+  const b = body as Partial<ApiPage> | null;
+  return (
+    !!b &&
+    Array.isArray(b.data) &&
+    !!b.pagination &&
+    Number.isInteger(b.pagination.page) &&
+    Number.isInteger(b.pagination.totalPages) &&
+    b.pagination.totalPages >= 0
+  );
+}
+
+/**
+ * Open (non-zero liquidity) positions owned by `owner` on Starknet mainnet.
+ * Rejects rather than return a partial or double-counted list.
+ */
 export async function fetchLiquidityPositions(
   owner: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  timeoutMs = REQUEST_TIMEOUT_MS
 ): Promise<LiquidityPosition[]> {
   const rows: ApiPosition[] = [];
-  for (let page = 1; page <= MAX_PAGES; page++) {
+  const seen = new Set<bigint>();
+  for (let page = 1; ; page++) {
+    if (page > MAX_PAGES) throw new Error(`Ekubo positions: more than ${MAX_PAGES} pages`);
     const url = `${EKUBO_API}/positions/${owner}?chainId=${SN_MAIN_CHAIN_ID}&pageSize=${PAGE_SIZE}&page=${page}`;
-    const res = await fetch(url, { signal });
-    if (!res.ok) throw new Error(`Ekubo positions: HTTP ${res.status}`);
-    const body = (await res.json()) as ApiPage;
-    rows.push(...body.data);
+    const res = await fetchWithTimeout(url, timeoutMs, signal);
+    const body: unknown = await res.json();
+    if (!isApiPage(body)) throw new Error("Ekubo positions: unexpected response");
+    if (body.pagination.page !== page) {
+      throw new Error(`Ekubo positions: asked for page ${page}, got ${body.pagination.page}`);
+    }
+    for (const row of body.data) {
+      const id = BigInt(row.id);
+      if (seen.has(id)) throw new Error(`Ekubo positions: position ${id} listed twice`);
+      seen.add(id);
+      rows.push(row);
+    }
     if (page >= body.pagination.totalPages) break;
   }
   for (const row of rows) {

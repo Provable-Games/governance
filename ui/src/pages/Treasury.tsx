@@ -14,7 +14,7 @@ import {
   GOVERNANCE_TOKEN_INITIAL_ALLOCATION,
   TOKEN_ADDRESS,
 } from "@/lib/constants";
-import { getTokenInfo } from "@/lib/calls";
+import { formatAddress, getTokenInfo } from "@/lib/calls";
 import { explorerContract } from "@/lib/explorer";
 import {
   formatPercent,
@@ -43,12 +43,18 @@ interface PositionRow {
   id: string;
   pair: string;
   fullRange: boolean;
-  inRange: boolean;
+  /** Null when the pool's current tick is unknown. */
+  inRange: boolean | null;
   feePercent: number;
-  /** Per token: amount in whole tokens and its USD value, when priced. */
-  legs: { address: string; symbol: string; amount: number; value: number | undefined }[];
+  /**
+   * Per token: amount in whole tokens and its USD value. The amount is
+   * undefined when the principal or the token's decimals are unknown.
+   */
+  legs: { address: string; symbol: string; amount: number | undefined; value: number | undefined }[];
   /** Undefined when the position can't be valued or a token has no price. */
   value: number | undefined;
+  /** A price this position needs is still being quoted. */
+  pricing: boolean;
 }
 
 interface AssetRow {
@@ -126,15 +132,18 @@ export function Treasury() {
   const liquidity = useLiquidityPositions(DAO_TREASURY_ADDRESS, priceRefreshKey);
 
   // Price every token the treasury holds directly or through a liquidity
-  // position, keyed the way the balance reader returns addresses.
+  // position, keyed the way the balance reader returns addresses. A token
+  // missing from both the balances and the token list has unknown decimals:
+  // it is left out of pricing, and its positions stay unvalued.
   const tokenDecimals = useMemo(() => {
     const out: Record<string, number> = Object.fromEntries(balances.map((b) => [b.tokenAddress, b.decimals]));
-    const known = new Set(balances.map((b) => normalizeAddress(b.tokenAddress)));
+    const seen = new Set(balances.map((b) => normalizeAddress(b.tokenAddress)));
     for (const p of liquidity.positions) {
       for (const t of [p.token0, p.token1]) {
-        if (known.has(t)) continue;
-        known.add(t);
-        out[padAddress(t)] = getTokenInfo(t).decimals ?? 18;
+        if (seen.has(t)) continue;
+        seen.add(t);
+        const info = getTokenInfo(t);
+        if (info.name !== "Unknown Token") out[padAddress(t)] = info.decimals;
       }
     }
     return out;
@@ -154,23 +163,25 @@ export function Treasury() {
   const positionRows: PositionRow[] = useMemo(
     () =>
       liquidity.positions.map((p) => {
+        let pricing = false;
         const legs = [p.token0, p.token1].map((t, i) => {
           const key = keyFor(t);
+          const decimals = tokenDecimals[key] as number | undefined;
           const info = getTokenInfo(t);
-          const decimals = tokenDecimals[key] ?? info.decimals ?? 18;
-          const amount = p.amounts ? toTokenNumber(p.amounts[i], decimals) : 0;
+          const symbol =
+            balances.find((b) => normalizeAddress(b.tokenAddress) === t)?.symbol ||
+            (decimals === undefined ? formatAddress(t) : info.symbol);
+          const amount = p.amounts && decimals !== undefined ? toTokenNumber(p.amounts[i], decimals) : undefined;
           const price = prices[key];
-          return {
-            address: t,
-            symbol: balances.find((b) => normalizeAddress(b.tokenAddress) === t)?.symbol || info.symbol,
-            amount,
-            value: price !== undefined ? amount * price : undefined,
-          };
+          // An empty leg is worth nothing whether or not its token has a price.
+          const value =
+            amount === undefined ? undefined : amount === 0 ? 0 : price !== undefined ? amount * price : undefined;
+          if (amount !== undefined && value === undefined && (pricesLoading || isTokenLoading(key))) pricing = true;
+          return { address: t, symbol, amount, value };
         });
-        const value =
-          p.amounts && legs.every((l) => l.value !== undefined)
-            ? legs.reduce((acc, l) => acc + (l.value ?? 0), 0)
-            : undefined;
+        const value = legs.every((l) => l.value !== undefined)
+          ? legs.reduce((acc, l) => acc + (l.value ?? 0), 0)
+          : undefined;
         return {
           id: p.id,
           pair: legs.map((l) => l.symbol).join(" / "),
@@ -179,15 +190,16 @@ export function Treasury() {
           feePercent: p.feePercent,
           legs,
           value,
+          pricing,
         };
       }),
-    [liquidity.positions, keyFor, tokenDecimals, prices, balances]
+    [liquidity.positions, keyFor, tokenDecimals, prices, balances, pricesLoading, isTokenLoading]
   );
   const liquidityTotal = positionRows.reduce((acc, p) => acc + (p.value ?? 0), 0);
   const unvaluedPositions = positionRows.filter((p) => p.value === undefined).length;
   const inLiquidity = useMemo(() => {
     const out: Record<string, number> = {};
-    for (const p of positionRows) for (const l of p.legs) out[l.address] = (out[l.address] ?? 0) + l.amount;
+    for (const p of positionRows) for (const l of p.legs) if (l.amount !== undefined) out[l.address] = (out[l.address] ?? 0) + l.amount;
     return out;
   }, [positionRows]);
 
@@ -460,7 +472,7 @@ export function Treasury() {
           <PanelHeader
             id="liquidity-heading"
             title="Ekubo liquidity"
-            description="Tokens the treasury provides as liquidity on Ekubo. Values are estimated from each pool's current price and leave out unclaimed fees."
+            description="Tokens the treasury provides as liquidity on Ekubo. Amounts are estimated from each pool's current price and leave out unclaimed fees. They are not a quote for withdrawing the liquidity."
             actions={
               <Button asChild variant="ghost" size="sm">
                 <a
@@ -495,10 +507,10 @@ export function Treasury() {
               <li key={p.id} className="border-t border-line px-4 py-4 sm:px-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <p className="text-body font-semibold text-fg">{p.pair}</p>
-                  <p className="num text-body text-fg">{p.value !== undefined ? formatUsd(p.value) : "No value"}</p>
+                  <p className="num text-body text-fg">{p.value !== undefined ? formatUsd(p.value) : p.pricing ? "Pricing…" : "Value unavailable"}</p>
                 </div>
                 <p className="mt-0.5 text-caption text-fg-3">
-                  Position #{p.id} · {p.fullRange ? "Full range" : p.inRange ? "In range" : "Out of range"} ·{" "}
+                  Position #{p.id} · {p.fullRange ? "Full range" : p.inRange === null ? "Range unknown" : p.inRange ? "In range" : "Out of range"} ·{" "}
                   {formatPercent(p.feePercent / 100)} fee
                 </p>
                 <dl className="num mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-body-sm sm:grid-cols-2">
@@ -506,7 +518,7 @@ export function Treasury() {
                     <div key={l.address} className="flex justify-between gap-3">
                       <dt className="text-fg-2">{l.symbol}</dt>
                       <dd className="text-fg">
-                        {l.amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}
+                        {l.amount !== undefined ? l.amount.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "—"}
                         <span className="ml-2 text-fg-3">{l.value !== undefined ? formatUsd(l.value) : "—"}</span>
                       </dd>
                     </div>
