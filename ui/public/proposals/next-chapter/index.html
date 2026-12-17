@@ -158,7 +158,7 @@
                 <a href="#vrf">
                   <img src="/proposals/next-chapter/img/vrf.webp" alt="" width="320" height="320" loading="lazy" />
                   <strong><span class="pillar-n">4.</span> Open VRF</strong>
-                  <span class="pillar-text">Verifiable randomness from enclaves that anyone can run.</span>
+                  <span class="pillar-text">Randomness from enclaves anyone can run, with play off the gas meter until a game is saved.</span>
                 </a>
               </li>
             </ol>
@@ -312,7 +312,9 @@
                     <strong>Rift Dungeon.</strong> Three entries a day. Fill the
                     completion bar to clear a level and unlock the next one. Each
                     level is harder, and there is no way out except finishing or
-                    dying.
+                    dying. The Rift runs on the Open VRF enclaves
+                    (<a href="#vrf">deliverable 4</a>), so a run costs no gas
+                    until it is saved.
                   </div>
                 </li>
               </ul>
@@ -459,9 +461,20 @@
                 their own and the world would stay playable.
               </p>
               <p>
-                Inside a session, play runs at instant speed. The player settles
-                the result onchain in a single proof whenever they choose to
-                save, and after that they no longer depend on the enclave.
+                <strong>Enclaves also take gas out of play.</strong> One proof
+                backs the random seed for a whole game, and every move after it
+                is worked out from that seed in milliseconds, without a
+                transaction. Nothing touches the chain until the player saves or
+                settles. Then a single proof, checked by replaying the game,
+                confirms every move at once, and the player no longer depends on
+                the enclave. A game costs the same to settle whether it lasted
+                ten moves or ten thousand, so the world can grow to far more
+                players without gas growing with it.
+              </p>
+              <p class="todo-block">
+                <mark class="todo">To confirm:</mark> figures from the Sepolia
+                demo before we quote them: about 40 ms per move, about 75,000
+                moves per proving block, and a few cents to settle a game.
               </p>
               <p class="todo-block">
                 <mark class="todo">To confirm:</mark> a small Survivor DAO grant
