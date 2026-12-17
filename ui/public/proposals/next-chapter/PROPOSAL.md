@@ -36,7 +36,7 @@ A persistent adventurer. Each player plays their own instance of the world, with
 - **Books and spells**: a new book slot and 48 spells, each castable a set number of times per run, that add strategy without a new currency to manage.
 - **Every player-owned asset is tradeable**, including adventurers, gold, potions, materials, items, books, beasts and skins. Trades run through instant swap pools priced in SURVIVOR, not an order book.
 
-**Loot Survivor Online launches on 1 February 2027** with Prehistoric Park and the Rift, with a month of full support after launch.
+We intend to launch **Loot Survivor Online within the next three months**, with Prehistoric Park and the Rift, and to support it full time for the month after launch.
 
 The game's numbers are settings, not constants, so they can be tuned in the open as players test them. The full design is public: [GAME_DESIGN.md](https://github.com/Provable-Games/lootsurvivor-mmo/blob/main/GAME_DESIGN.md).
 
