@@ -10,7 +10,7 @@ Cartridge is stepping back from parts of the stack Loot Survivor relies on, incl
 
 It funds four concrete deliverables:
 
-1. **Loot Survivor MMO**, a persistent world with a permanent legacy and a player-run economy.
+1. **Loot Survivor Online**, a persistent world with a permanent legacy and a player-run economy.
 2. **Passkey and EVM accounts**, so players can sign in with a passkey or an existing EVM wallet, with recovery that needs no guardian.
 3. **Survivor Name Registry**, an onchain naming system based on ENS.
 4. **Open VRF**, verifiable randomness from enclaves that anyone can run, which also keeps play free of gas until a game is saved.
@@ -26,7 +26,7 @@ It funds four concrete deliverables:
 
 ## Deliverables
 
-### 1. Loot Survivor MMO
+### 1. Loot Survivor Online
 
 A persistent adventurer. Each player plays their own instance of the world, with a shared social layer to see other players and trade. Players go straight into the new world; a larger open world follows as an expansion. Adventurers age as they gain XP and die permanently. Each death starts a new generation, which inherits everything the player stored: gold, items, materials, collected beasts and rift progress. *Your adventurer is mortal. Your legacy is permanent.*
 
@@ -34,7 +34,9 @@ A persistent adventurer. Each player plays their own instance of the world, with
 - **Prehistoric Park**, two visits a day, explored for gold, items and 80 new collectable prehistoric beasts, at about 1.5 cents of gas per player a day.
 - **Rift Dungeon**, three entries a day, with endless levels that get harder as you go, running on the Open VRF enclaves so a run costs no gas until it is saved.
 - **Books and spells**: a new book slot and 48 spells, each castable a set number of times per run, that add strategy without a new currency to manage.
-- **Every player-owned asset is tradeable**, including adventurers, gold, potions, materials, items, books, beasts and skins. Trades run through instant swap pools, not an order book.
+- **Every player-owned asset is tradeable**, including adventurers, gold, potions, materials, items, books, beasts and skins. Trades run through instant swap pools priced in SURVIVOR, not an order book.
+
+**Loot Survivor Online launches on 1 February 2027** with Prehistoric Park and the Rift, with a month of full support after launch.
 
 The game's numbers are settings, not constants, so they can be tuned in the open as players test them. The full design is public: [GAME_DESIGN.md](https://github.com/Provable-Games/lootsurvivor-mmo/blob/main/GAME_DESIGN.md).
 
@@ -54,10 +56,9 @@ Enclaves also take gas out of play. One proof backs the random seed for a whole 
 
 ## Monetization and DAO alignment
 
-- [TO DECIDE: share of MMO revenue (adventurer sales, marketplace fees) that goes to the DAO. On the call: "100%, or whatever percentage we want".]
-- [TO CONFIRM: whether the swap pools trade against SURVIVOR.]
+- [TO DECIDE: share of Loot Survivor Online revenue (adventurer sales, marketplace fees) that goes to the DAO. On the call: "100%, or whatever percentage we want".]
+- The market pools trade against SURVIVOR, so every item bought or sold creates demand for the token.
 - The grant pays for team time, including marketing and community work. It pays for no ads or paid influencers; a later proposal can ask for an ad budget once data supports it.
-- [TO CONFIRM: whether to name the game and its 1 February 2027 launch date publicly.]
 - The commitments in the Founder Funding Proposal remain in force: every Death Mountain dungeon Provable Labs creates directs at least 5% of revenue to SURVIVOR buybacks.
 - [TO CONFIRM: Starknet Foundation support alongside this grant, and what it covers.]
 
