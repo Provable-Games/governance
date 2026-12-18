@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Biblio">
+  <title>Biblio (Loot Realms)</title>
+  <rect width="64" height="64" rx="14" fill="#101418"/>
+  <g fill="none" stroke="#C9D6E3" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M32 21c-5-3-11-4-17-3v26c6-1 12 0 17 3 5-3 11-4 17-3V18c-6-1-12 0-17 3z"/>
+    <path d="M32 21v26"/>
+  </g>
+</svg>

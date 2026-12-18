@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Genesis Project">
+  <title>Genesis Project</title>
+  <rect width="64" height="64" rx="14" fill="#14110B"/>
+  <g fill="none" stroke="#E9B949" stroke-width="3" stroke-linecap="round">
+    <path d="M14 44h36"/>
+    <path d="M20 44a12 12 0 0 1 24 0"/>
+    <path d="M32 18v6M19 23l4 4M45 23l-4 4M12 34h5M47 34h5"/>
+  </g>
+</svg>
