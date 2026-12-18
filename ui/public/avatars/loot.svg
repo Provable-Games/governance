@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Loot">
-  <title>Loot</title>
-  <rect width="64" height="64" rx="14" fill="#000"/>
-  <g fill="none" stroke="#F4F1E8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M25 17h14l-4 7h-6z"/>
-    <path d="M29 24c-9 4-14 11-14 18 0 5 4 8 9 8h16c5 0 9-3 9-8 0-7-5-14-14-18"/>
-    <path d="M27 36h10M32 31v10"/>
-  </g>
-</svg>
