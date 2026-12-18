@@ -8,12 +8,13 @@ import { TokenIcon } from "@/components/gov/Bits";
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from "@/components/gov/States";
 import { useTreasuryTokenBalances } from "@/hooks/useTreasuryTokenBalances";
 import { useEkuboPrices } from "@/hooks/useEkuboPrice";
+import { useLiquidityPositions } from "@/hooks/useLiquidityPositions";
 import {
   DAO_TREASURY_ADDRESS,
   GOVERNANCE_TOKEN_INITIAL_ALLOCATION,
   TOKEN_ADDRESS,
 } from "@/lib/constants";
-import { getTokenInfo } from "@/lib/calls";
+import { formatAddress, getTokenInfo } from "@/lib/calls";
 import { explorerContract } from "@/lib/explorer";
 import {
   formatPercent,
@@ -21,6 +22,8 @@ import {
   formatTime,
   formatTokenBalance,
   formatUsd,
+  normalizeAddress,
+  padAddress,
   toTokenNumber,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -34,6 +37,24 @@ interface Segment {
   label: string;
   value: number;
   className: string;
+}
+
+interface PositionRow {
+  id: string;
+  pair: string;
+  fullRange: boolean;
+  /** Null when the pool's current tick is unknown. */
+  inRange: boolean | null;
+  feePercent: number;
+  /**
+   * Per token: amount in whole tokens and its USD value. The amount is
+   * undefined when the principal or the token's decimals are unknown.
+   */
+  legs: { address: string; symbol: string; amount: number | undefined; value: number | undefined }[];
+  /** Undefined when the position can't be valued or a token has no price. */
+  value: number | undefined;
+  /** A price this position needs is still being quoted. */
+  pricing: boolean;
 }
 
 interface AssetRow {
@@ -50,6 +71,8 @@ interface AssetRow {
   value: number | undefined;
   /** SURVIVOR only: initial allocation vs buybacks. */
   split?: { initial: number; buybacks: number };
+  /** Amount of this token held in Ekubo liquidity positions, in whole tokens. */
+  inLiquidity?: number;
 }
 
 const isGovToken = (addr: string) =>
@@ -106,11 +129,29 @@ export function Treasury() {
     if (!loading && !error) setAsOf(new Date());
   }, [loading, error]);
 
-  const tokenAddresses = useMemo(() => balances.map((b) => b.tokenAddress), [balances]);
-  // The quoter prices one whole token, i.e. 10^decimals base units.
-  const tokenDecimals = useMemo(
-    () => Object.fromEntries(balances.map((b) => [b.tokenAddress, b.decimals])),
-    [balances]
+  const liquidity = useLiquidityPositions(DAO_TREASURY_ADDRESS, priceRefreshKey);
+
+  // Price every token the treasury holds directly or through a liquidity
+  // position, keyed the way the balance reader returns addresses. A token
+  // missing from both the balances and the token list has unknown decimals:
+  // it is left out of pricing, and its positions stay unvalued.
+  const tokenDecimals = useMemo(() => {
+    const out: Record<string, number> = Object.fromEntries(balances.map((b) => [b.tokenAddress, b.decimals]));
+    const seen = new Set(balances.map((b) => normalizeAddress(b.tokenAddress)));
+    for (const p of liquidity.positions) {
+      for (const t of [p.token0, p.token1]) {
+        if (seen.has(t)) continue;
+        seen.add(t);
+        const info = getTokenInfo(t);
+        if (info.name !== "Unknown Token") out[padAddress(t)] = info.decimals;
+      }
+    }
+    return out;
+  }, [balances, liquidity.positions]);
+  const tokenAddresses = useMemo(() => Object.keys(tokenDecimals), [tokenDecimals]);
+  const keyFor = useCallback(
+    (address: string) => tokenAddresses.find((k) => normalizeAddress(k) === normalizeAddress(address)) ?? address,
+    [tokenAddresses]
   );
   const { prices, isTokenLoading, isLoading: pricesLoading } = useEkuboPrices({
     tokens: tokenAddresses,
@@ -118,6 +159,49 @@ export function Treasury() {
     decimals: tokenDecimals,
     refreshKey: priceRefreshKey,
   });
+
+  const positionRows: PositionRow[] = useMemo(
+    () =>
+      liquidity.positions.map((p) => {
+        let pricing = false;
+        const legs = [p.token0, p.token1].map((t, i) => {
+          const key = keyFor(t);
+          const decimals = tokenDecimals[key] as number | undefined;
+          const info = getTokenInfo(t);
+          const symbol =
+            balances.find((b) => normalizeAddress(b.tokenAddress) === t)?.symbol ||
+            (decimals === undefined ? formatAddress(t) : info.symbol);
+          const amount = p.amounts && decimals !== undefined ? toTokenNumber(p.amounts[i], decimals) : undefined;
+          const price = prices[key];
+          // An empty leg is worth nothing whether or not its token has a price.
+          const value =
+            amount === undefined ? undefined : amount === 0 ? 0 : price !== undefined ? amount * price : undefined;
+          if (amount !== undefined && value === undefined && (pricesLoading || isTokenLoading(key))) pricing = true;
+          return { address: t, symbol, amount, value };
+        });
+        const value = legs.every((l) => l.value !== undefined)
+          ? legs.reduce((acc, l) => acc + (l.value ?? 0), 0)
+          : undefined;
+        return {
+          id: p.id,
+          pair: legs.map((l) => l.symbol).join(" / "),
+          fullRange: p.fullRange,
+          inRange: p.inRange,
+          feePercent: p.feePercent,
+          legs,
+          value,
+          pricing,
+        };
+      }),
+    [liquidity.positions, keyFor, tokenDecimals, prices, balances, pricesLoading, isTokenLoading]
+  );
+  const liquidityTotal = positionRows.reduce((acc, p) => acc + (p.value ?? 0), 0);
+  const unvaluedPositions = positionRows.filter((p) => p.value === undefined).length;
+  const inLiquidity = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const p of positionRows) for (const l of p.legs) if (l.amount !== undefined) out[l.address] = (out[l.address] ?? 0) + l.amount;
+    return out;
+  }, [positionRows]);
 
   const rows: AssetRow[] = useMemo(() => {
     return balances.map((b) => {
@@ -137,6 +221,7 @@ export function Treasury() {
         price,
         priceLoading: price === undefined && isTokenLoading(b.tokenAddress),
         value: price !== undefined ? amount * price : undefined,
+        inLiquidity: inLiquidity[normalizeAddress(b.tokenAddress)],
       };
       if (isGovToken(b.tokenAddress)) {
         const initial = Math.min(GOVERNANCE_TOKEN_INITIAL_ALLOCATION, amount);
@@ -144,7 +229,7 @@ export function Treasury() {
       }
       return row;
     });
-  }, [balances, prices, isTokenLoading]);
+  }, [balances, prices, isTokenLoading, inLiquidity]);
 
   const pricesSettled = !pricesLoading;
   const isSmall = (r: AssetRow) => r.value !== undefined && r.value < 1;
@@ -152,7 +237,9 @@ export function Treasury() {
     .filter((r) => showSmall || !pricesSettled || !isSmall(r))
     .sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
   const hiddenCount = pricesSettled ? rows.filter(isSmall).length : 0;
-  const total = rows.reduce((acc, r) => acc + (r.value && r.value >= 1 ? r.value : 0), 0);
+  const walletTotal = rows.reduce((acc, r) => acc + (r.value && r.value >= 1 ? r.value : 0), 0);
+  const total = walletTotal + liquidityTotal;
+  const valuesLoading = loading || pricesLoading || liquidity.loading;
   const unpriced = pricesSettled ? rows.filter((r) => r.value === undefined).length : 0;
 
   const segments: Segment[] = useMemo(() => {
@@ -170,13 +257,15 @@ export function Treasury() {
           out.push({ key: r.key, label: r.symbol, value: r.value!, className: VIZ[i++ % VIZ.length] });
         }
       });
+    if (liquidityTotal >= 1)
+      out.push({ key: "ekubo-liquidity", label: "Ekubo liquidity", value: liquidityTotal, className: VIZ[i++ % VIZ.length] });
     return out.sort((a, b) => b.value - a.value);
-  }, [rows]);
+  }, [rows, liquidityTotal]);
 
   const header = (
     <PageHeader
       title="Treasury"
-      description="Tracked token holdings of the Survivor DAO treasury contract, read directly from Starknet."
+      description="Tracked token holdings of the Survivor DAO treasury contract, read directly from Starknet, plus its Ekubo liquidity positions."
       meta={
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-fg-3">
           <span>Treasury</span>
@@ -235,7 +324,7 @@ export function Treasury() {
             <h2 id="total-heading" className="label">
               {failedSymbols.length > 0 ? "Total value (incomplete)" : "Total value"}
             </h2>
-            {loading || pricesLoading ? (
+            {valuesLoading ? (
               <LoadingRegion label="Loading treasury value">
                 <Skeleton className="mt-2 h-10 w-48" />
                 <Skeleton className="mt-3 h-4 w-56" />
@@ -246,6 +335,10 @@ export function Treasury() {
                 <p className="mt-2 text-caption text-fg-3">
                   {asOf && <>Balances as of {formatTime(asOf)}. </>}
                   Prices from Ekubo.
+                  {liquidityTotal >= 1 && ` Includes ${formatUsd(liquidityTotal)} in Ekubo liquidity.`}
+                  {liquidity.error && " Ekubo liquidity couldn't be read and isn't counted."}
+                  {unvaluedPositions > 0 &&
+                    ` ${unvaluedPositions} liquidity ${unvaluedPositions === 1 ? "position has" : "positions have"} no value and isn't counted.`}
                   {hiddenCount > 0 && ` Excludes ${hiddenCount} ${hiddenCount === 1 ? "balance" : "balances"} under $1.`}
                   {unpriced > 0 && ` ${unpriced} ${unpriced === 1 ? "asset has" : "assets have"} no price and isn't counted.`}
                 </p>
@@ -254,7 +347,7 @@ export function Treasury() {
           </div>
           <div>
             <h2 className="label mb-3">Allocation</h2>
-            {loading || pricesLoading ? (
+            {valuesLoading ? (
               <div aria-hidden="true">
                 <Skeleton className="h-4 w-full rounded-full" />
                 <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -315,6 +408,15 @@ export function Treasury() {
                       </div>
                       <ExplorerLink address={r.address} label={`View ${r.symbol} contract on Voyager (opens in a new tab)`} className="md:hidden" />
                     </div>
+                    {r.inLiquidity !== undefined && r.inLiquidity > 0 && (
+                      <p className="num mt-2 pl-12 text-caption text-fg-3">
+                        Plus{" "}
+                        <span className="text-fg-2">
+                          {r.inLiquidity.toLocaleString("en-US", { maximumFractionDigits: 2 })}
+                        </span>{" "}
+                        in Ekubo liquidity
+                      </p>
+                    )}
                     {r.split && (
                       <dl className="num mt-2 space-y-0.5 pl-12 text-caption text-fg-3">
                         <div className="flex gap-2">
@@ -362,6 +464,69 @@ export function Treasury() {
               {showSmall ? "Hide small balances" : "Show them"}
             </Button>
           </div>
+        )}
+      </Panel>
+
+      <Panel padded={false} aria-labelledby="liquidity-heading">
+        <div className="p-4 pb-0 sm:p-6 sm:pb-0">
+          <PanelHeader
+            id="liquidity-heading"
+            title="Ekubo liquidity"
+            description="Tokens the treasury provides as liquidity on Ekubo. Amounts are estimated from each pool's current price and leave out unclaimed fees. They are not a quote for withdrawing the liquidity."
+            actions={
+              <Button asChild variant="ghost" size="sm">
+                <a
+                  href={`https://ekubo.org/positions?forUser=${DAO_TREASURY_ADDRESS}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  View on Ekubo <ExternalLink />
+                </a>
+              </Button>
+            }
+          />
+        </div>
+        {liquidity.loading ? (
+          <LoadingRegion label="Loading liquidity positions">
+            <div className="flex items-center gap-3 border-t border-line px-4 py-4 sm:px-6">
+              <Skeleton className="h-5 flex-1" />
+              <Skeleton className="h-5 w-24" />
+            </div>
+          </LoadingRegion>
+        ) : liquidity.error ? (
+          <p className="border-t border-line px-4 py-4 text-body-sm text-fg-2 sm:px-6">
+            Couldn't read the treasury's Ekubo positions, so they aren't in the total. Try Refresh.
+          </p>
+        ) : positionRows.length === 0 ? (
+          <p className="border-t border-line px-4 py-4 text-body-sm text-fg-3 sm:px-6">
+            The treasury has no open Ekubo positions.
+          </p>
+        ) : (
+          <ul>
+            {positionRows.map((p) => (
+              <li key={p.id} className="border-t border-line px-4 py-4 sm:px-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <p className="text-body font-semibold text-fg">{p.pair}</p>
+                  <p className="num text-body text-fg">{p.value !== undefined ? formatUsd(p.value) : p.pricing ? "Pricing…" : "Value unavailable"}</p>
+                </div>
+                <p className="mt-0.5 text-caption text-fg-3">
+                  Position #{p.id} · {p.fullRange ? "Full range" : p.inRange === null ? "Range unknown" : p.inRange ? "In range" : "Out of range"} ·{" "}
+                  {formatPercent(p.feePercent / 100)} fee
+                </p>
+                <dl className="num mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-body-sm sm:grid-cols-2">
+                  {p.legs.map((l) => (
+                    <div key={l.address} className="flex justify-between gap-3">
+                      <dt className="text-fg-2">{l.symbol}</dt>
+                      <dd className="text-fg">
+                        {l.amount !== undefined ? l.amount.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "—"}
+                        <span className="ml-2 text-fg-3">{l.value !== undefined ? formatUsd(l.value) : "—"}</span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
         )}
       </Panel>
     </div>
