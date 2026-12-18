@@ -173,61 +173,6 @@ mark.todo {
   color: var(--fg);
 }
 
-.draft-note {
-  position: relative;
-  margin: 0 0 72px;
-  padding: 22px 22px 20px;
-  border: 1px solid rgb(251 229 138 / 0.55);
-  border-radius: 10px;
-  background: #17170e;
-  color: var(--fg);
-  font-size: 16px;
-  line-height: 1.55;
-  overflow: hidden;
-}
-
-/* Hazard tape along the top edge */
-.draft-note::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 6px;
-  background: repeating-linear-gradient(-45deg, var(--todo) 0 10px, #17170e 10px 20px);
-}
-
-.draft-note p {
-  margin: 6px 0 12px;
-}
-
-.draft-note strong {
-  color: var(--todo);
-}
-
-.draft-note ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.draft-note li {
-  position: relative;
-  padding-left: 30px;
-  color: var(--fg-2);
-}
-
-.draft-note li::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 0.22em;
-  width: 15px;
-  height: 15px;
-  border: 1.5px solid var(--todo);
-  border-radius: 3px;
-}
-
 /* ---------------------------------------------------------------------------
  * Hero
  * ------------------------------------------------------------------------- */
