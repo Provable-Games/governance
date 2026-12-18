@@ -1373,3 +1373,95 @@ h2 {
 .funds strong {
   color: var(--fg, inherit);
 }
+
+/* How the game plays */
+.how-it-plays {
+  margin: 8px 0 32px;
+  padding: 16px 12px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.how-it-plays h5 {
+  margin: 0 0 14px;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  color: var(--gold);
+  letter-spacing: 0.02em;
+}
+.how-it-plays strong {
+  color: var(--fg);
+}
+.play-loop {
+  list-style: none;
+  counter-reset: step;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-width: none !important;
+}
+.play-loop li {
+  counter-increment: step;
+  position: relative;
+  padding: 12px 12px 12px 44px;
+  border-radius: 10px;
+  background: var(--raised);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+.play-loop li::before {
+  content: counter(step);
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--bg);
+  background: var(--gold-muted);
+}
+.keep-lose {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+.keep-lose > div {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--raised);
+  border-left: 3px solid var(--line-strong);
+}
+.keep-lose > div:first-child {
+  border-left-color: #c0634f;
+}
+.keep-lose > div:last-child {
+  border-left-color: var(--green);
+}
+.keep-lose p {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+.how-it-plays > p {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+@media (min-width: 760px) {
+  .how-it-plays {
+    padding: 24px 24px 10px;
+  }
+  .play-loop {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .keep-lose {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -34,11 +34,12 @@ A persistent adventurer. Each player plays their own instance of the world, with
 - **Prehistoric Park**, two visits a day, explored for gold, items and 80 new collectable prehistoric beasts, at about 1.5 cents of gas per player a day.
 - **Rift Dungeon**, three entries a day, with endless levels that get harder as you go, running on the open game enclaves so a run costs no gas until it is saved.
 - **Books and spells**: a new book slot and 48 spells, each castable a set number of times per run, that add strategy without a new currency to manage.
+- **Death and legacy**: a player buys their first adventurer once (price to be set, which also stops multi-account farming); later ones are free. At death the adventurer's gear, bag and potions are burned and its level resets; gold, stored items, materials, beasts and rift depth pass on.
 - **Every player-owned asset is tradeable**, including adventurers, gold, potions, materials, items, books, beasts and skins. Trades run through instant swap pools priced in SURVIVOR, not an order book.
 
 We intend to launch **Loot Survivor Online within the next three months**, with Prehistoric Park and the Rift, and to support it full time for the month after launch.
 
-The game's numbers are settings, not constants, so they can be tuned in the open as players test them. The full design is public: [GAME_DESIGN.md](https://github.com/Provable-Games/lootsurvivor-mmo/blob/main/GAME_DESIGN.md).
+The game's numbers are settings, not constants, so they can be tuned in the open as players test them. A summary of how the game plays is in the full proposal.
 
 ### 2. Passkey and EVM accounts
 
