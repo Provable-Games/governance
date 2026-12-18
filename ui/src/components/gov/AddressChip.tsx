@@ -140,6 +140,7 @@ export function AddressChip({
   usernames,
   size = "md",
   showHex = true,
+  showName = true,
   actions = true,
   tx,
   className,
@@ -149,13 +150,17 @@ export function AddressChip({
   size?: "sm" | "md";
   /** Show the short hex under/next to the name. */
   showHex?: boolean;
+  /** Show the resolved name; off where a label already names the address. */
+  showName?: boolean;
   /** Copy + explorer buttons. */
   actions?: boolean;
   /** Treat `address` as a transaction hash. */
   tx?: boolean;
   className?: string;
 }) {
-  const { name, profile } = resolveName(address, usernames);
+  const resolved = resolveName(address, usernames);
+  const profile = resolved.profile;
+  const name = showName ? resolved.name : undefined;
   const avatarSize = size === "sm" ? 22 : 32;
   const hex = shortHex(address);
 

@@ -13,4 +13,14 @@ describe("getDelegateProfile", () => {
   it("returns undefined for an unknown address", () => {
     expect(getDelegateProfile("0x1234")).toBeUndefined();
   });
+
+  it("names the DAO contracts and launch multisigs, padded or not", () => {
+    expect(getDelegateProfile("0x41bb7729efa185f2cab327de0a668886302f1d4969e3edf504c4741648f858b")?.avatar).toBe(
+      "/avatars/treasury.svg",
+    );
+    expect(getDelegateProfile("0x042dd777885ad2c116be96d4d634abc90a26a790ffb5871e037dd5ae7d2ec86b")?.name).toBe(
+      "SURVIVOR token",
+    );
+    expect(getDelegateProfile("0x61a55ab9a4c739ab1d4e04a4f6628d51b8601de150d2ee46c7835c8da5964dd")?.name).toBe("Loot (launch multisig)");
+  });
 });
