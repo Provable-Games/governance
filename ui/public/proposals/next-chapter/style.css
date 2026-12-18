@@ -45,10 +45,6 @@
   --gold-deep: #a8923a;
   --green: #6fd08c;
   --green-deep: #2f5d3c;
-  /* Draft markers: a highlighter fill, never used for anything else */
-  --todo: #fbe58a;
-  --todo-ink: #241c00;
-  --todo-edge: #f0c419;
 
   --display: "Cinzel", "Trajan Pro", Georgia, serif;
   --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -145,35 +141,6 @@ a:hover {
 }
 
 /* ---------------------------------------------------------------------------
- * Draft markers. Highlighter yellow with an inked edge: the only filled
- * yellow on the page, so every placeholder reads as unfinished at a glance.
- * ------------------------------------------------------------------------- */
-mark.todo {
-  background: var(--todo);
-  color: var(--todo-ink);
-  border-radius: 3px;
-  padding: 0.05em 0.4em;
-  font-family: var(--sans);
-  font-weight: 600;
-  font-size: 0.9em;
-  letter-spacing: 0;
-  box-shadow: 0 0 0 1px var(--todo-edge), 0 0 18px rgb(251 229 138 / 0.25);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  white-space: normal;
-}
-
-.todo-block {
-  max-width: var(--measure);
-  margin: 24px 0;
-  padding: 14px 18px;
-  border-left: 3px solid var(--todo);
-  background: rgb(251 229 138 / 0.07);
-  border-radius: 0 8px 8px 0;
-  color: var(--fg);
-}
-
-/* ---------------------------------------------------------------------------
  * Hero
  * ------------------------------------------------------------------------- */
 .hero {
@@ -231,10 +198,6 @@ mark.todo {
   font-size: 13px;
   letter-spacing: 0.06em;
   color: var(--fg-2);
-}
-
-.kicker-draft {
-  color: var(--todo);
 }
 
 h1 {
@@ -312,13 +275,6 @@ h1 span {
   line-height: 1.25;
   color: var(--fg);
   font-variant-numeric: lining-nums;
-}
-
-.fact dd mark.todo {
-  display: inline-block;
-  font-size: 13px;
-  line-height: 1.5;
-  vertical-align: 0.25em;
 }
 
 .fact-request dd {

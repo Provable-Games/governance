@@ -53,15 +53,13 @@ An onchain name registry for Starknet, built from ENS's open-source design. Name
 
 Hardware enclaves that run a game's moves off chain and supply its randomness through a verifiable random function. The enclave proves on Starknet that it runs the exact published code, so anyone can register as a randomness provider without trust in the operator. Players choose a provider when they start, and the game remains playable if Provable Labs stops running one.
 
-Enclaves take gas out of play. One proof backs the random seed for a whole game; every move is worked out from it without a transaction, and nothing touches the chain until the player saves. A single proof then confirms every move at once, so a game costs the same to settle however long it ran, and the world can scale without gas scaling with it. The Rift is the first place to use it. [TO CONFIRM: Sepolia demo figures before quoting them.] [TO CONFIRM: a small pilot grant for two or three community operators.]
+Enclaves take gas out of play. One proof backs the random seed for a whole game; every move is worked out from it without a transaction, and nothing touches the chain until the player saves. A single proof then confirms every move at once, so a game costs the same to settle however long it ran, and the world can scale without gas scaling with it. The Rift is the first place to use it.
 
 ## Monetization and DAO alignment
 
-- [TO DECIDE: share of Loot Survivor Online revenue (adventurer sales, marketplace fees) that goes to the DAO. On the call: "100%, or whatever percentage we want".]
 - The market pools trade against SURVIVOR, so every item bought or sold creates demand for the token.
 - Use of funds: **about 90% team time** to build, launch and support Loot Survivor Online and the three pieces of infrastructure, including marketing, community work and a month of post-launch support; **about 10% a community budget** for contributors, prizes, launch rewards and the enclave operator pilot. None of it pays for ads or paid influencers; a later proposal can ask for an ad budget once data supports it.
 - The commitments in the Founder Funding Proposal remain in force: every Death Mountain dungeon Provable Labs creates directs at least 5% of revenue to SURVIVOR buybacks.
-- [TO CONFIRM: Starknet Foundation support alongside this grant, and what it covers.]
 
 ## Treasury impact
 
