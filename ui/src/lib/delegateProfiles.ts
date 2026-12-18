@@ -71,4 +71,72 @@ export const delegateProfiles: DelegateProfile[] = [
     avatar: "/avatars/await_avatar.jpg",
     description: "Provable Games team",
   },
+
+  // Survivor DAO contracts
+  {
+    address:
+      "0x050897ea9df71b661b8eac53162be37552e729ee9d33a6f9ae0b61c95a11209e",
+    name: "Survivor DAO Governor",
+    avatar: "/favicon.svg",
+    description: "Governor contract",
+  },
+  {
+    address:
+      "0x042dd777885ad2c116be96d4d634abc90a26a790ffb5871e037dd5ae7d2ec86b",
+    name: "SURVIVOR token",
+    avatar: "/images/survivor_token.webp",
+    description: "Token contract",
+  },
+  {
+    address:
+      "0x041bb7729efa185f2cab327de0a668886302f1d4969e3edf504c4741648f858b",
+    name: "Survivor DAO Treasury",
+    avatar: "/avatars/treasury.svg",
+    description: "DAO treasury",
+  },
+
+  // Multisigs identified from the SURVIVOR launch distribution
+  // (tokenomics: docs.provable.games/lootsurvivor/token/tokenomics)
+  {
+    address:
+      "0x0248f76e72088853c3fe96cad8f7f075c9e514b862a6e9a3d5957ea5522ebb6d",
+    name: "Provable Games multisig",
+    avatar: "/avatars/pg_avatar.svg",
+    description: "Founding multisig that received the SURVIVOR mint",
+  },
+  {
+    address:
+      "0x061a55ab9a4c739ab1d4e04a4f6628d51b8601de150d2ee46c7835c8da5964dd",
+    name: "Loot (launch multisig)",
+    avatar: "/avatars/loot.png",
+    description: "Received the Loot ecosystem allocation at launch",
+  },
+  {
+    address:
+      "0x07eaf35bdbd8ba399c7b206c9e4d68cc0a78cc4fa214b3be4ab2db17c5bf0e0e",
+    name: "Loot multisig",
+    avatar: "/avatars/loot.png",
+    description: "Holds the SURVIVOR moved from the Loot launch multisig",
+  },
+  {
+    address:
+      "0x063efc961609a18b04380a705926a43a70ddd68165fb9d2b958758b2a92063f8",
+    name: "1337 Skulls",
+    avatar: "/avatars/1337skulls.png",
+    description: "1337 Skulls ecosystem allocation multisig",
+  },
+  {
+    address:
+      "0x027368e1d521eb64471bef5d355917deaead504b568012b55325c2b555cb630e",
+    name: "Genesis Project",
+    avatar: "/avatars/genesis.svg",
+    description: "Genesis Project ecosystem allocation multisig",
+  },
+  {
+    address:
+      "0x049fb4281d13e1f5f488540cd051e1507149e99cc2e22635101041ec5e4e4557",
+    name: "Biblio (Loot Realms)",
+    avatar: "/avatars/realms.png",
+    description: "Biblio ecosystem allocation",
+  },
 ];

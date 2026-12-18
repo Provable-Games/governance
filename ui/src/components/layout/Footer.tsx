@@ -19,7 +19,7 @@ export function Footer() {
               <div key={c.label} className="min-w-0">
                 <dt className="text-caption text-fg-3">{c.label}</dt>
                 <dd>
-                  <AddressChip address={c.address} size="sm" showHex={false} />
+                  <AddressChip address={c.address} size="sm" showName={false} />
                 </dd>
               </div>
             ))}
