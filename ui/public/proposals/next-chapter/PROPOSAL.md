@@ -57,13 +57,17 @@ Enclaves take gas out of play. One proof backs the random seed for a whole game;
 
 ## Monetization and DAO alignment
 
-- The market pools trade against SURVIVOR, so every item bought or sold creates demand for the token.
+- **A free market, settled in SURVIVOR.** Every player-owned asset can be sold: adventurers, gold, potions, materials, weapons, armor, jewelry, books, beasts and skins. Each kind of asset trades in an instant pool priced in SURVIVOR, so every trade uses the token and prices float with supply and demand.
+- **How the DAO earns, all in SURVIVOR:** a fee on every trade in every pool; the sales of each pool's starting stock, which the game mints and the DAO owns; and every first-adventurer sale. Gear lost at death is burned and gold spent at the merchant is gone, which keeps assets scarce.
+- **100% of Loot Survivor Online revenue goes to Survivor DAO. Provable Labs takes none of it.**
 - Use of funds: **about 90% team time** to build, launch and support Loot Survivor Online and the three pieces of infrastructure, including marketing, community work and a month of post-launch support; **about 10% a community budget** for contributors, prizes, launch rewards and the enclave operator pilot. None of it pays for ads or paid influencers; a later proposal can ask for an ad budget once data supports it.
 - The commitments in the Founder Funding Proposal remain in force: every Death Mountain dungeon Provable Labs creates directs at least 5% of revenue to SURVIVOR buybacks.
 
 ## Treasury impact
 
 The request is **50,000 USDC**, equal to **41% of the DAO's cash**. Liquid USDC reserves are **$120,698**, leaving **$70,698** after the grant. The DAO also provides about $31,000 of liquidity on Ekubo, $15,873 of it in USDC. Figures as of 17 December 2026.
+
+**Paid in two parts:** this proposal transfers 25,000 USDC on execution. We will ask for the remaining 25,000 USDC in a short follow-up proposal once Loot Survivor Online is live on mainnet.
 
 ## Conflict disclosure
 

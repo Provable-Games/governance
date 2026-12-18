@@ -1366,3 +1366,54 @@ h2 {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Free market */
+.free-market {
+  max-width: var(--measure);
+  margin: 8px 0 28px;
+}
+.free-market h3 {
+  margin: 0 0 12px;
+  font-family: var(--display);
+  font-size: 1.3rem;
+  color: var(--gold);
+  letter-spacing: 0.02em;
+}
+.market-flow {
+  list-style: none;
+  counter-reset: flow;
+  margin: 16px 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-width: none !important;
+}
+.market-flow li {
+  counter-increment: flow;
+  position: relative;
+  padding: 12px 12px 12px 44px;
+  border-radius: 10px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+.market-flow li::before {
+  content: counter(flow);
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--bg);
+  background: var(--gold-muted);
+}
+.market-flow strong {
+  color: var(--fg);
+}
